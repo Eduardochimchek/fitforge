@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +25,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.fitforge.data.images.ExerciseImageStore
 import app.fitforge.domain.model.Category
+import app.fitforge.domain.model.Pictogram
 import app.fitforge.ui.theme.CategoryColors
 import coil3.compose.SubcomposeAsyncImage
 import kotlinx.coroutines.delay
@@ -35,6 +37,7 @@ fun ExerciseImage(
     images: List<String>,
     category: Category,
     modifier: Modifier = Modifier,
+    pictogram: Pictogram? = null,
     animate: Boolean = true,
     intervalMs: Long = 1100,
     iconSize: Dp = 32.dp,
@@ -52,7 +55,10 @@ fun ExerciseImage(
     }
     val bg = if (images.isEmpty()) MaterialTheme.colorScheme.surfaceContainerHigh else Color.White
     Box(modifier.background(bg), contentAlignment = Alignment.Center) {
-        if (images.isEmpty()) {
+        if (images.isEmpty() && pictogram != null) {
+            val c = CategoryColors[category.code] ?: MaterialTheme.colorScheme.primary
+            PictogramView(pictogram, c, Modifier.fillMaxSize().padding(iconSize / 6), animate = animate)
+        } else if (images.isEmpty()) {
             Placeholder(category, iconSize)
         } else {
             Crossfade(targetState = index, animationSpec = tween(350), label = "frame") { i ->

@@ -113,6 +113,7 @@ fun ExerciseDetailScreen(
                 ExerciseImage(
                     images = ex.images,
                     category = ex.category,
+                    pictogram = ex.pictogram,
                     iconSize = 72.dp,
                     modifier = Modifier.fillMaxSize(),
                 )

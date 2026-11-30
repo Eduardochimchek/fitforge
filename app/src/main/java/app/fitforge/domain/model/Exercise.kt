@@ -21,7 +21,10 @@ data class Exercise(
     val custom: Boolean,
     val videoUrl: String?,
     val favorite: Boolean,
+    val pictogram: Pictogram? = null,
 ) {
+    val hasVisual: Boolean get() = images.isNotEmpty() || pictogram != null
+
     val searchKey: String by lazy {
         normalize(buildString {
             append(name).append(' ').append(nameEn).append(' ')
@@ -56,4 +59,5 @@ fun ExerciseEntity.toDomain() = Exercise(
     custom = custom,
     videoUrl = videoUrl,
     favorite = favorite,
+    pictogram = Pictogram.parse(pictogram),
 )
