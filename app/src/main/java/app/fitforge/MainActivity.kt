@@ -1,5 +1,6 @@
 package app.fitforge
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -15,15 +16,19 @@ import androidx.lifecycle.viewModelScope
 import app.fitforge.data.images.ExerciseImageStore
 import app.fitforge.data.prefs.AppSettings
 import app.fitforge.data.prefs.UserPrefsRepository
+import app.fitforge.data.repo.WorkoutRepository
 import app.fitforge.data.seed.ExerciseSeeder
+import app.fitforge.session.ActiveSessionManager
 import app.fitforge.ui.components.LocalImageStore
 import app.fitforge.ui.navigation.AppShell
 import app.fitforge.ui.theme.FitForgeTheme
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -32,9 +37,14 @@ import javax.inject.Inject
 class MainViewModel @Inject constructor(
     prefs: UserPrefsRepository,
     seeder: ExerciseSeeder,
+    sessions: ActiveSessionManager,
+    workouts: WorkoutRepository,
 ) : ViewModel() {
     private val _ready = MutableStateFlow(false)
     val ready: StateFlow<Boolean> = _ready
+
+    private val openSession = Channel<Unit>(Channel.CONFLATED)
+    val openSessionEvents = openSession.receiveAsFlow()
 
     val settings: StateFlow<AppSettings?> = prefs.settings
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -42,8 +52,15 @@ class MainViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             runCatching { seeder.seedIfNeeded() }
+            runCatching { sessions.restore() }
+            if (sessions.state.value != null) openSession.trySend(Unit)
             _ready.value = true
+            workouts.prefetchAllUsed()
         }
+    }
+
+    fun requestOpenSession() {
+        openSession.trySend(Unit)
     }
 }
 
@@ -60,14 +77,39 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
         )
+        handle(intent)
         setContent {
             val settings by vm.settings.collectAsStateWithLifecycle()
             val s = settings ?: AppSettings()
             FitForgeTheme(mode = s.themeMode) {
                 CompositionLocalProvider(LocalImageStore provides imageStore) {
-                    AppShell()
+                    AppShell(openSessionEvents = vm.openSessionEvents)
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handle(intent)
+    }
+
+    private fun handle(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_OPEN_SESSION, false) == true) vm.requestOpenSession()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        visible = true
+    }
+
+    override fun onPause() {
+        visible = false
+        super.onPause()
+    }
+
+    companion object {
+        const val EXTRA_OPEN_SESSION = "open_session"
+        @Volatile var visible: Boolean = false
     }
 }
