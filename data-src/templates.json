@@ -1,0 +1,296 @@
+[
+  {
+    "id": "full_body_casa",
+    "nome": "Full Body em Casa",
+    "descricao": "Corpo inteiro sem nenhum equipamento. Circuito de 3 voltas que acelera o coração e trabalha pernas, peito, costas e core.",
+    "local": "casa",
+    "grupo": "casa",
+    "nivel": "iniciante",
+    "icone": "home",
+    "treinos": [
+      {
+        "nome": "Full Body em Casa",
+        "modo": "circuito", "voltas": 3, "trabalho": 40, "pausa": 90,
+        "exercicios": [
+          {"id": "Bodyweight_Squat", "reps": 15, "descanso": 20},
+          {"id": "x_flexao_joelhos", "reps": 10, "descanso": 20},
+          {"id": "Bodyweight_Walking_Lunge", "reps": 12, "descanso": 20},
+          {"id": "Superman", "reps": 12, "descanso": 20},
+          {"id": "Butt_Lift_Bridge", "reps": 15, "descanso": 20},
+          {"id": "Mountain_Climbers", "tempo": 30, "descanso": 20},
+          {"id": "Plank", "tempo": 30, "descanso": 0}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "hiit_emagrecer",
+    "nome": "HIIT para Emagrecimento",
+    "descricao": "40 segundos no máximo, 20 de pausa. Seis exercícios, três voltas: cerca de 20 minutos de queima, sem sair de casa.",
+    "local": "casa",
+    "grupo": "casa",
+    "nivel": "intermediario",
+    "icone": "bolt",
+    "treinos": [
+      {
+        "nome": "HIIT para Emagrecimento",
+        "modo": "tabata", "voltas": 3, "trabalho": 40, "pausa": 20,
+        "exercicios": [
+          {"id": "x_polichinelo"},
+          {"id": "Freehand_Jump_Squat"},
+          {"id": "Mountain_Climbers"},
+          {"id": "x_burpee"},
+          {"id": "x_skipping_alto"},
+          {"id": "x_prancha_toque_ombro"}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "calistenia_iniciante",
+    "nome": "Calistenia Iniciante",
+    "descricao": "Base de força com o peso do corpo: progressões de flexão, agachamento, ponte e core. Ideal para criar o hábito.",
+    "local": "casa",
+    "grupo": "casa",
+    "nivel": "iniciante",
+    "icone": "gymnastics",
+    "treinos": [
+      {
+        "nome": "Calistenia Iniciante",
+        "modo": "normal",
+        "exercicios": [
+          {"id": "x_flexao_joelhos", "series": 3, "reps": 8, "descanso": 60},
+          {"id": "Bodyweight_Squat", "series": 3, "reps": 15, "descanso": 60},
+          {"id": "Bench_Dips", "series": 3, "reps": 8, "descanso": 60},
+          {"id": "Bodyweight_Walking_Lunge", "series": 3, "reps": 10, "descanso": 60},
+          {"id": "Single_Leg_Glute_Bridge", "series": 2, "reps": 10, "descanso": 45},
+          {"id": "Plank", "series": 3, "tempo": 30, "descanso": 45},
+          {"id": "Dead_Bug", "series": 2, "reps": 10, "descanso": 45}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "express_20",
+    "nome": "Treino Express 20 min",
+    "descricao": "Pouco tempo? Quatro voltas rápidas de corpo inteiro, sem equipamento. Dá para fazer na sala.",
+    "local": "casa",
+    "grupo": "casa",
+    "nivel": "iniciante",
+    "icone": "timer",
+    "destaque": true,
+    "treinos": [
+      {
+        "nome": "Treino Express 20 min",
+        "modo": "circuito", "voltas": 4, "trabalho": 40, "pausa": 60,
+        "exercicios": [
+          {"id": "x_polichinelo", "tempo": 40, "descanso": 15},
+          {"id": "Bodyweight_Squat", "reps": 15, "descanso": 15},
+          {"id": "Pushups", "reps": 10, "descanso": 15},
+          {"id": "Mountain_Climbers", "tempo": 30, "descanso": 15},
+          {"id": "Plank", "tempo": 30, "descanso": 0}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "core_casa",
+    "nome": "Core e Abdômen",
+    "descricao": "15 minutos de abdômen e lombar em circuito. Bom para encaixar depois de outro treino.",
+    "local": "casa",
+    "grupo": "casa",
+    "nivel": "iniciante",
+    "icone": "core",
+    "treinos": [
+      {
+        "nome": "Core e Abdômen",
+        "modo": "circuito", "voltas": 3, "trabalho": 40, "pausa": 60,
+        "exercicios": [
+          {"id": "Crunches", "reps": 20, "descanso": 15},
+          {"id": "Reverse_Crunch", "reps": 15, "descanso": 15},
+          {"id": "Russian_Twist", "reps": 20, "descanso": 15},
+          {"id": "x_hollow_hold", "tempo": 20, "descanso": 15},
+          {"id": "Plank", "tempo": 40, "descanso": 15},
+          {"id": "Superman", "reps": 12, "descanso": 0}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emom_casa",
+    "nome": "EMOM 16 em Casa",
+    "descricao": "A cada minuto, um exercício. Terminou as repetições, descansa o que sobrar do minuto. Quatro voltas.",
+    "local": "casa",
+    "grupo": "casa",
+    "nivel": "intermediario",
+    "icone": "timer",
+    "treinos": [
+      {
+        "nome": "EMOM 16 em Casa",
+        "modo": "emom", "voltas": 4, "trabalho": 60, "pausa": 0,
+        "exercicios": [
+          {"id": "x_burpee", "reps": 8},
+          {"id": "Bodyweight_Squat", "reps": 18},
+          {"id": "Pushups", "reps": 10},
+          {"id": "Mountain_Climbers", "reps": 30}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "halteres_casa",
+    "nome": "Full Body com Halteres",
+    "descricao": "Para quem tem um par de halteres em casa: força no corpo inteiro com bi-sets para ganhar tempo.",
+    "local": "casa",
+    "grupo": "casa",
+    "nivel": "intermediario",
+    "icone": "dumbbell",
+    "treinos": [
+      {
+        "nome": "Full Body com Halteres",
+        "modo": "normal",
+        "exercicios": [
+          {"id": "Goblet_Squat", "series": 3, "reps": 12, "descanso": 0, "grupo": 1},
+          {"id": "One-Arm_Dumbbell_Row", "series": 3, "reps": 10, "descanso": 75, "grupo": 1},
+          {"id": "Dumbbell_Shoulder_Press", "series": 3, "reps": 10, "descanso": 0, "grupo": 2},
+          {"id": "Stiff-Legged_Dumbbell_Deadlift", "series": 3, "reps": 12, "descanso": 75, "grupo": 2},
+          {"id": "Dumbbell_Lunges", "series": 3, "reps": 10, "descanso": 60},
+          {"id": "Hammer_Curls", "series": 2, "reps": 12, "descanso": 0, "grupo": 3},
+          {"id": "Tricep_Dumbbell_Kickback", "series": 2, "reps": 12, "descanso": 60, "grupo": 3}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mobilidade_10",
+    "nome": "Mobilidade 10 min",
+    "descricao": "Solta quadril, coluna e ombros. Use no dia de descanso ou antes de treinar.",
+    "local": "casa",
+    "grupo": "casa",
+    "nivel": "iniciante",
+    "icone": "yoga",
+    "treinos": [
+      {
+        "nome": "Mobilidade 10 min",
+        "modo": "circuito", "voltas": 1, "trabalho": 45, "pausa": 0,
+        "exercicios": [
+          {"id": "Cat_Stretch", "tempo": 45, "descanso": 10},
+          {"id": "x_rotacao_toracica", "tempo": 45, "descanso": 10},
+          {"id": "Worlds_Greatest_Stretch", "tempo": 60, "descanso": 10},
+          {"id": "x_mobilidade_90_90", "tempo": 60, "descanso": 10},
+          {"id": "x_pombo", "tempo": 60, "descanso": 10},
+          {"id": "x_alongamento_cobra", "tempo": 45, "descanso": 10},
+          {"id": "Childs_Pose", "tempo": 60, "descanso": 0}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "abc_academia",
+    "nome": "ABC Academia",
+    "descricao": "Divisão clássica em três dias: A peito, ombro e tríceps; B costas e bíceps; C pernas e core.",
+    "local": "academia",
+    "grupo": "academia",
+    "nivel": "intermediario",
+    "icone": "gym",
+    "treinos": [
+      {
+        "nome": "A · Peito, ombro e tríceps",
+        "modo": "normal",
+        "exercicios": [
+          {"id": "Barbell_Bench_Press_-_Medium_Grip", "series": 4, "reps": 10, "descanso": 90},
+          {"id": "Incline_Dumbbell_Press", "series": 3, "reps": 10, "descanso": 75},
+          {"id": "Cable_Crossover", "series": 3, "reps": 12, "descanso": 60},
+          {"id": "Dumbbell_Shoulder_Press", "series": 3, "reps": 10, "descanso": 75},
+          {"id": "Side_Lateral_Raise", "series": 3, "reps": 15, "descanso": 45},
+          {"id": "Triceps_Pushdown_-_Rope_Attachment", "series": 3, "reps": 12, "descanso": 0, "grupo": 1},
+          {"id": "EZ-Bar_Skullcrusher", "series": 3, "reps": 10, "descanso": 60, "grupo": 1}
+        ]
+      },
+      {
+        "nome": "B · Costas e bíceps",
+        "modo": "normal",
+        "exercicios": [
+          {"id": "Wide-Grip_Lat_Pulldown", "series": 4, "reps": 10, "descanso": 90},
+          {"id": "Bent_Over_Barbell_Row", "series": 4, "reps": 10, "descanso": 90},
+          {"id": "Seated_Cable_Rows", "series": 3, "reps": 12, "descanso": 75},
+          {"id": "Face_Pull", "series": 3, "reps": 15, "descanso": 45},
+          {"id": "Barbell_Curl", "series": 3, "reps": 10, "descanso": 0, "grupo": 1},
+          {"id": "Hammer_Curls", "series": 3, "reps": 12, "descanso": 60, "grupo": 1}
+        ]
+      },
+      {
+        "nome": "C · Pernas e core",
+        "modo": "normal",
+        "exercicios": [
+          {"id": "Barbell_Squat", "series": 4, "reps": 8, "descanso": 120},
+          {"id": "Leg_Press", "series": 3, "reps": 12, "descanso": 90},
+          {"id": "Romanian_Deadlift", "series": 3, "reps": 10, "descanso": 90},
+          {"id": "Leg_Extensions", "series": 3, "reps": 12, "descanso": 0, "grupo": 1},
+          {"id": "Lying_Leg_Curls", "series": 3, "reps": 12, "descanso": 60, "grupo": 1},
+          {"id": "Standing_Calf_Raises", "series": 4, "reps": 15, "descanso": 45},
+          {"id": "Hanging_Leg_Raise", "series": 3, "reps": 12, "descanso": 45}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "upper_lower",
+    "nome": "Upper / Lower",
+    "descricao": "Superiores num dia, inferiores no outro. Funciona bem em 2 ou 4 treinos por semana.",
+    "local": "academia",
+    "grupo": "academia",
+    "nivel": "intermediario",
+    "icone": "gym",
+    "treinos": [
+      {
+        "nome": "Upper · Superiores",
+        "modo": "normal",
+        "exercicios": [
+          {"id": "Barbell_Bench_Press_-_Medium_Grip", "series": 4, "reps": 8, "descanso": 120},
+          {"id": "Bent_Over_Barbell_Row", "series": 4, "reps": 8, "descanso": 120},
+          {"id": "Dumbbell_Shoulder_Press", "series": 3, "reps": 10, "descanso": 90},
+          {"id": "Wide-Grip_Lat_Pulldown", "series": 3, "reps": 10, "descanso": 90},
+          {"id": "Barbell_Curl", "series": 3, "reps": 12, "descanso": 0, "grupo": 1},
+          {"id": "Triceps_Pushdown", "series": 3, "reps": 12, "descanso": 60, "grupo": 1}
+        ]
+      },
+      {
+        "nome": "Lower · Inferiores",
+        "modo": "normal",
+        "exercicios": [
+          {"id": "Barbell_Squat", "series": 4, "reps": 8, "descanso": 120},
+          {"id": "Romanian_Deadlift", "series": 4, "reps": 10, "descanso": 120},
+          {"id": "Leg_Press", "series": 3, "reps": 12, "descanso": 90},
+          {"id": "Seated_Leg_Curl", "series": 3, "reps": 12, "descanso": 60},
+          {"id": "Standing_Calf_Raises", "series": 4, "reps": 15, "descanso": 45},
+          {"id": "Plank", "series": 3, "tempo": 45, "descanso": 45}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "full_body_academia",
+    "nome": "Full Body Academia",
+    "descricao": "Um treino completo para fazer 2 a 3 vezes por semana. Bom para voltar à academia sem complicar.",
+    "local": "academia",
+    "grupo": "academia",
+    "nivel": "iniciante",
+    "icone": "gym",
+    "treinos": [
+      {
+        "nome": "Full Body Academia",
+        "modo": "normal",
+        "exercicios": [
+          {"id": "Leg_Press", "series": 3, "reps": 12, "descanso": 90},
+          {"id": "Machine_Bench_Press", "series": 3, "reps": 12, "descanso": 75},
+          {"id": "Wide-Grip_Lat_Pulldown", "series": 3, "reps": 12, "descanso": 75},
+          {"id": "Machine_Shoulder_Military_Press", "series": 3, "reps": 12, "descanso": 60},
+          {"id": "Seated_Leg_Curl", "series": 3, "reps": 12, "descanso": 60},
+          {"id": "Seated_Cable_Rows", "series": 3, "reps": 12, "descanso": 60},
+          {"id": "Plank", "series": 3, "tempo": 30, "descanso": 45}
+        ]
+      }
+    ]
+  }
+]
