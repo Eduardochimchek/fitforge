@@ -59,6 +59,7 @@ class ProfileViewModel @Inject constructor(
     private val prefs: UserPrefsRepository,
     private val repo: ExerciseRepository,
     private val images: ExerciseImageStore,
+    private val alerts: app.fitforge.session.Alerts,
 ) : ViewModel() {
     val settings: StateFlow<AppSettings> = prefs.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
     private val _download = MutableStateFlow(DownloadState())
@@ -71,6 +72,10 @@ class ProfileViewModel @Inject constructor(
     }
 
     fun setTheme(m: ThemeMode) = viewModelScope.launch { prefs.setTheme(m) }
+    fun setSound(v: Boolean) = viewModelScope.launch { prefs.setSound(v) }
+    fun setVibration(v: Boolean) = viewModelScope.launch { prefs.setVibration(v) }
+    fun setCountdown(v: Boolean) = viewModelScope.launch { prefs.setCountdownBeeps(v) }
+    fun testAlert() = alerts.test()
 
     fun toggleEquipment(e: Equipment) = viewModelScope.launch {
         prefs.setHomeEquipment(settings.value.homeEquipment.toggle(e.code))
@@ -102,7 +107,7 @@ fun ProfileScreen(vm: ProfileViewModel = hiltViewModel()) {
     ) {
         Text("Perfil", style = MaterialTheme.typography.headlineLarge)
         Text(
-            "Seus dados, objetivo e plano chegam na versão final. Por enquanto, ajuste o app:",
+            "Seus dados, objetivo e plano chegam na próxima versão. Por enquanto, ajuste o app:",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -130,10 +135,17 @@ fun ProfileScreen(vm: ProfileViewModel = hiltViewModel()) {
             }
         }
 
+        Card("Alertas do treino", "Avisos no fim do descanso e nas trocas do timer intervalado.") {
+            ToggleLine("Som", s.sound) { vm.setSound(it) }
+            ToggleLine("Vibração", s.vibration) { vm.setVibration(it) }
+            ToggleLine("Contagem 3-2-1", s.countdownBeeps) { vm.setCountdown(it) }
+            Spacer(Modifier.height(4.dp))
+            androidx.compose.material3.TextButton(onClick = vm::testAlert) { Text("Testar alerta") }
+        }
+
         Card(
             "Imagens offline",
-            "As imagens vêm da internet e ficam em cache. Baixe todas para usar a biblioteca inteira sem sinal " +
-                "(cerca de 1.700 imagens). Os exercícios dos seus treinos são baixados automaticamente.",
+            "Os exercícios dos seus treinos já são baixados sozinhos. Baixe todas para usar a biblioteca inteira sem sinal (cerca de 1.700 imagens).",
         ) {
             Text(
                 "Guardadas: ${d.storedCount} imagens · %.1f MB".format(d.storedMb),
@@ -162,6 +174,17 @@ fun ProfileScreen(vm: ProfileViewModel = hiltViewModel()) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+@Composable
+private fun ToggleLine(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        androidx.compose.material3.Switch(checked = checked, onCheckedChange = onChange)
     }
 }
 

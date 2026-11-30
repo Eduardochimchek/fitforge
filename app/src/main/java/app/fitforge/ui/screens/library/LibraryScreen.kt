@@ -5,6 +5,8 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
@@ -21,6 +23,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -38,6 +41,8 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
@@ -51,6 +56,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -92,7 +98,11 @@ fun LibraryScreen(
     onOpenExercise: (String) -> Unit,
     onCreateExercise: () -> Unit,
     vm: LibraryViewModel = hiltViewModel(),
+    pickMode: Boolean = false,
+    onBack: () -> Unit = {},
+    onPicked: (List<String>) -> Unit = {},
 ) {
+    var picked by rememberSaveable { mutableStateOf(listOf<String>()) }
     val state by vm.state.collectAsStateWithLifecycle()
     val query by vm.rawQuery.collectAsStateWithLifecycle()
     var showSheet by rememberSaveable { mutableStateOf(false) }
@@ -107,7 +117,14 @@ fun LibraryScreen(
         ) {
             item {
                 Column(Modifier.statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 16.dp)) {
-                    Text("Biblioteca", style = MaterialTheme.typography.headlineLarge)
+                    if (pickMode) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Voltar") }
+                            Text("Adicionar exercícios", style = MaterialTheme.typography.headlineSmall)
+                        }
+                    } else {
+                        Text("Biblioteca", style = MaterialTheme.typography.headlineLarge)
+                    }
                     Text(
                         if (state.loading) "Carregando…" else "${state.total} exercícios",
                         style = MaterialTheme.typography.bodyMedium,
@@ -150,24 +167,57 @@ fun LibraryScreen(
                 }
             }
             items(state.results, key = { it.id }) { e ->
-                ExerciseRow(
-                    e,
-                    onClick = { onOpenExercise(e.id) },
-                    onFavorite = { vm.toggleFavorite(e) },
-                    modifier = Modifier.animateItem(),
-                )
+                if (pickMode) {
+                    val sel = e.id in picked
+                    ExerciseRow(
+                        e,
+                        onClick = { picked = if (sel) picked - e.id else picked + e.id },
+                        onFavorite = null,
+                        modifier = Modifier.animateItem(),
+                        trailing = {
+                            IconButton(onClick = { onOpenExercise(e.id) }) {
+                                Icon(Icons.Rounded.Info, "Ver detalhes", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Checkbox(checked = sel, onCheckedChange = { picked = if (sel) picked - e.id else picked + e.id })
+                        },
+                    )
+                } else {
+                    ExerciseRow(
+                        e,
+                        onClick = { onOpenExercise(e.id) },
+                        onFavorite = { vm.toggleFavorite(e) },
+                        modifier = Modifier.animateItem(),
+                    )
+                }
             }
         }
 
-        ExtendedFloatingActionButton(
-            onClick = onCreateExercise,
-            expanded = expandedFab,
-            icon = { Icon(Icons.Rounded.Add, null) },
-            text = { Text("Criar exercício") },
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
-        )
+        if (pickMode) {
+            AnimatedVisibility(
+                visible = picked.isNotEmpty(),
+                enter = slideInVertically { it } + fadeIn(),
+                exit = slideOutVertically { it } + fadeOut(),
+                modifier = Modifier.align(Alignment.BottomCenter),
+            ) {
+                Button(
+                    onClick = { onPicked(picked) },
+                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.navigationBarsPadding().padding(16.dp).fillMaxWidth().height(56.dp),
+                ) {
+                    Text("Adicionar ${picked.size} exercício" + if (picked.size == 1) "" else "s", fontWeight = FontWeight.Bold)
+                }
+            }
+        } else {
+            ExtendedFloatingActionButton(
+                onClick = onCreateExercise,
+                expanded = expandedFab,
+                icon = { Icon(Icons.Rounded.Add, null) },
+                text = { Text("Criar exercício") },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
+            )
+        }
     }
 
     if (showSheet) {
@@ -283,6 +333,7 @@ fun ExerciseRow(
         ExerciseImage(
             images = e.images,
             category = e.category,
+            pictogram = e.pictogram,
             animate = false,
             modifier = Modifier.size(72.dp).clip(RoundedCornerShape(14.dp)),
         )
@@ -310,7 +361,7 @@ fun ExerciseRow(
                 e.primaryMuscles.firstOrNull()?.let { Tag(muscleLabel(it), modifier = Modifier.weight(1f, fill = false)) }
             }
         }
-        if (trailing != null) trailing()
+        if (trailing != null) Row(verticalAlignment = Alignment.CenterVertically) { trailing() }
         else if (onFavorite != null) FavoriteButton(e.favorite, onFavorite)
     }
 }

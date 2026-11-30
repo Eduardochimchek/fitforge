@@ -23,26 +23,121 @@ import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import app.fitforge.data.repo.SessionRepository
+import app.fitforge.data.repo.TemplateRepository
+import app.fitforge.data.repo.WorkoutRepository
+import app.fitforge.domain.model.PlanItem
+import app.fitforge.domain.model.SessionPlan
+import app.fitforge.domain.model.StepBuilder
+import app.fitforge.session.ActiveSessionManager
 import app.fitforge.ui.components.bounceClick
+import app.fitforge.ui.components.formatMinutes
+import app.fitforge.ui.components.rememberNotificationPermission
+import app.fitforge.ui.screens.workouts.ActiveBanner
 import app.fitforge.ui.theme.Ember
 import app.fitforge.ui.theme.EmberDeep
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
+import java.time.temporal.TemporalAdjusters
+import javax.inject.Inject
+
+data class TodayWorkout(val id: Long, val name: String, val exercises: Int, val minutes: Int)
+
+data class HomeState(
+    val today: TodayWorkout? = null,
+    val hasWorkouts: Boolean = false,
+    val weekCount: Int = 0,
+    val activeName: String? = null,
+    val loaded: Boolean = false,
+)
+
+@HiltViewModel
+class HomeViewModel @Inject constructor(
+    private val workouts: WorkoutRepository,
+    private val sessions: SessionRepository,
+    private val templates: TemplateRepository,
+    private val active: ActiveSessionManager,
+) : ViewModel() {
+    private val weekStart = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+        .atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+
+    val state: StateFlow<HomeState> = combine(
+        workouts.all,
+        sessions.observeLastWorkoutId(),
+        sessions.observeDoneSince(weekStart),
+        active.state.map { it?.plan?.name },
+    ) { list, lastId, week, activeName ->
+        val next = if (list.isEmpty()) null else {
+            val idx = list.indexOfFirst { it.workout.id == lastId }
+            list[(idx + 1).mod(list.size)]
+        }
+        HomeState(
+            today = next?.let { w ->
+                val items = w.items
+                val plan = SessionPlan(
+                    w.workout.id, w.workout.name, w.workout.mode, w.workout.rounds, w.workout.workSec, w.workout.restSec,
+                    items.map { PlanItem(it.exerciseId, "", it.sets, it.reps, it.durationSec, it.weightKg, it.restSec, it.groupKey) },
+                )
+                TodayWorkout(w.workout.id, w.workout.name, items.size, StepBuilder.estimateMinutes(plan))
+            },
+            hasWorkouts = list.isNotEmpty(),
+            weekCount = week,
+            activeName = activeName,
+            loaded = true,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeState())
+
+    fun startWorkout(id: Long, onStarted: () -> Unit) = viewModelScope.launch {
+        workouts.planFor(id)?.let { active.start(it); onStarted() }
+    }
+
+    fun startQuickHome(onStarted: () -> Unit) = viewModelScope.launch {
+        val t = templates.get("express_20") ?: return@launch
+        val plan = templates.planFor(t, 0)
+        workouts.prefetchImages(plan.items.map { it.exerciseId })
+        active.start(plan)
+        onStarted()
+    }
+}
 
 @Composable
-fun HomeScreen(onOpenLibrary: () -> Unit, onOpenWorkouts: () -> Unit) {
-    val hour = LocalTime.now().hour
-    val greeting = when (hour) {
+fun HomeScreen(
+    onOpenLibrary: () -> Unit,
+    onOpenWorkouts: () -> Unit,
+    onOpenTemplate: (String) -> Unit,
+    onSessionStarted: () -> Unit,
+    vm: HomeViewModel = hiltViewModel(),
+) {
+    val s by vm.state.collectAsStateWithLifecycle()
+    val askNotif = rememberNotificationPermission()
+    val greeting = when (LocalTime.now().hour) {
         in 5..11 -> "Bom dia"
         in 12..17 -> "Boa tarde"
         else -> "Boa noite"
@@ -56,8 +151,13 @@ fun HomeScreen(onOpenLibrary: () -> Unit, onOpenWorkouts: () -> Unit) {
     ) {
         Text(greeting, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text("Bora treinar?", style = MaterialTheme.typography.displaySmall)
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(16.dp))
 
+        s.activeName?.let { name ->
+            ActiveBanner(name, Modifier.padding(bottom = 12.dp), onSessionStarted)
+        }
+
+        val today = s.today
         Box(
             Modifier
                 .fillMaxWidth()
@@ -71,14 +171,48 @@ fun HomeScreen(onOpenLibrary: () -> Unit, onOpenWorkouts: () -> Unit) {
                     Icon(Icons.Rounded.LocalFireDepartment, null, tint = Color.White)
                     Spacer(Modifier.width(6.dp))
                     Text("Treino de hoje", style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.85f))
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        "${s.weekCount} na semana",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Color.White,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(Color.White.copy(alpha = 0.18f))
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
                 }
                 Spacer(Modifier.height(10.dp))
-                Text("Seu plano aparece aqui", style = MaterialTheme.typography.headlineSmall, color = Color.White)
-                Text(
-                    "Monte um treino ou escolha um pronto para começar a sequência.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White.copy(alpha = 0.85f),
-                )
+                if (today != null) {
+                    Text(today.name, style = MaterialTheme.typography.headlineSmall, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        "${today.exercises} exercícios · ~${formatMinutes(today.minutes)}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = 0.85f),
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    Row(
+                        Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(Color.White)
+                            .bounceClick {
+                                askNotif()
+                                vm.startWorkout(today.id, onSessionStarted)
+                            }
+                            .padding(horizontal = 18.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Rounded.PlayArrow, null, tint = EmberDeep)
+                        Text(" Começar", style = MaterialTheme.typography.titleSmall, color = EmberDeep)
+                    }
+                } else {
+                    Text("Escolha seu primeiro treino", style = MaterialTheme.typography.headlineSmall, color = Color.White)
+                    Text(
+                        "Monte um do zero ou salve um dos prontos para ele aparecer aqui todo dia.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = 0.85f),
+                    )
+                }
             }
         }
 
@@ -86,9 +220,20 @@ fun HomeScreen(onOpenLibrary: () -> Unit, onOpenWorkouts: () -> Unit) {
         ShortcutCard(
             icon = Icons.Rounded.Home,
             title = "Treino rápido em casa",
-            subtitle = "20 minutos, sem equipamento",
+            subtitle = "20 minutos, sem equipamento · começa agora",
             accent = MaterialTheme.colorScheme.secondary,
-            onClick = onOpenWorkouts,
+            onClick = {
+                askNotif()
+                vm.startQuickHome(onSessionStarted)
+            },
+        )
+        Spacer(Modifier.height(12.dp))
+        ShortcutCard(
+            icon = Icons.Rounded.Bolt,
+            title = "HIIT para emagrecer",
+            subtitle = "40s de esforço, 20s de pausa",
+            accent = MaterialTheme.colorScheme.primary,
+            onClick = { onOpenTemplate("hiit_emagrecer") },
         )
         Spacer(Modifier.height(12.dp))
         ShortcutCard(
@@ -97,14 +242,6 @@ fun HomeScreen(onOpenLibrary: () -> Unit, onOpenWorkouts: () -> Unit) {
             subtitle = "Busque por músculo, equipamento ou local",
             accent = MaterialTheme.colorScheme.tertiary,
             onClick = onOpenLibrary,
-        )
-        Spacer(Modifier.height(12.dp))
-        ShortcutCard(
-            icon = Icons.Rounded.Bolt,
-            title = "HIIT para emagrecer",
-            subtitle = "Tabata e EMOM com timer",
-            accent = MaterialTheme.colorScheme.primary,
-            onClick = onOpenWorkouts,
         )
     }
 }

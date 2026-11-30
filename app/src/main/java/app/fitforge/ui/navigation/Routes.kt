@@ -16,6 +16,13 @@ import kotlinx.serialization.Serializable
 @Serializable data object ProfileRoute
 @Serializable data class ExerciseRoute(val id: String)
 @Serializable data class EditExerciseRoute(val id: String? = null)
+@Serializable data class WorkoutRoute(val id: Long)
+@Serializable data class EditWorkoutRoute(val id: Long = 0)
+@Serializable data object PickExercisesRoute
+@Serializable data class TemplateRoute(val id: String)
+@Serializable data object SessionRoute
+@Serializable data class SummaryRoute(val sessionId: Long)
+@Serializable data class SessionDetailRoute(val id: Long)
 
 enum class TopLevel(val route: Any, val label: String, val icon: ImageVector) {
     HOME(HomeRoute, "Início", Icons.Rounded.Home),

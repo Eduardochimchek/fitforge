@@ -35,7 +35,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import kotlinx.coroutines.flow.Flow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,10 +60,20 @@ import app.fitforge.ui.screens.library.LibraryScreen
 import app.fitforge.ui.screens.profile.ProfileScreen
 import app.fitforge.ui.screens.progress.ProgressScreen
 import app.fitforge.ui.screens.workouts.WorkoutsScreen
+import app.fitforge.ui.screens.workouts.TemplateScreen
+import app.fitforge.ui.screens.workouts.WorkoutDetailScreen
+import app.fitforge.ui.screens.workouts.EditWorkoutScreen
+import app.fitforge.ui.screens.workouts.EditWorkoutViewModel
+import app.fitforge.ui.screens.session.SessionScreen
+import app.fitforge.ui.screens.session.SummaryScreen
+import app.fitforge.ui.screens.progress.SessionDetailScreen
 
 @Composable
-fun AppShell() {
+fun AppShell(openSessionEvents: Flow<Unit>) {
     val nav = rememberNavController()
+    LaunchedEffect(nav) {
+        openSessionEvents.collect { nav.navigate(SessionRoute) { launchSingleTop = true } }
+    }
     val entry by nav.currentBackStackEntryAsState()
     val dest = entry?.destination
     val current = TopLevel.entries.firstOrNull { t -> dest?.hasRoute(t.route::class) == true }
@@ -86,20 +99,30 @@ fun AppShell() {
             popEnterTransition = { fadeIn(tween(250)) },
             popExitTransition = { slideOutHorizontally(tween(280)) { it / 5 } + fadeOut(tween(280)) },
         ) {
+            val openSession = { nav.navigate(SessionRoute) { launchSingleTop = true } }
             topLevel<HomeRoute> {
                 HomeScreen(
                     onOpenLibrary = { nav.navigateTopLevel(TopLevel.LIBRARY) },
                     onOpenWorkouts = { nav.navigateTopLevel(TopLevel.WORKOUTS) },
+                    onOpenTemplate = { nav.navigate(TemplateRoute(it)) },
+                    onSessionStarted = openSession,
                 )
             }
-            topLevel<WorkoutsRoute> { WorkoutsScreen(onOpenLibrary = { nav.navigateTopLevel(TopLevel.LIBRARY) }) }
+            topLevel<WorkoutsRoute> {
+                WorkoutsScreen(
+                    onOpenWorkout = { nav.navigate(WorkoutRoute(it)) },
+                    onOpenTemplate = { nav.navigate(TemplateRoute(it)) },
+                    onNewWorkout = { nav.navigate(EditWorkoutRoute()) },
+                    onSessionStarted = openSession,
+                )
+            }
             topLevel<LibraryRoute> {
                 LibraryScreen(
                     onOpenExercise = { nav.navigate(ExerciseRoute(it)) },
                     onCreateExercise = { nav.navigate(EditExerciseRoute()) },
                 )
             }
-            topLevel<ProgressRoute> { ProgressScreen() }
+            topLevel<ProgressRoute> { ProgressScreen(onOpenSession = { nav.navigate(SessionDetailRoute(it)) }) }
             topLevel<ProfileRoute> { ProfileScreen() }
             composable<ExerciseRoute> { e ->
                 val id = e.toRoute<ExerciseRoute>().id
@@ -117,6 +140,76 @@ fun AppShell() {
                     },
                     onDeleted = { nav.popBackStack(LibraryRoute, inclusive = false) },
                 )
+            }
+            composable<TemplateRoute> {
+                TemplateScreen(
+                    onBack = { nav.popBackStack() },
+                    onSessionStarted = openSession,
+                    onAdded = { id ->
+                        nav.popBackStack()
+                        nav.navigate(WorkoutRoute(id))
+                    },
+                )
+            }
+            composable<WorkoutRoute> {
+                WorkoutDetailScreen(
+                    onBack = { nav.popBackStack() },
+                    onEdit = { nav.navigate(EditWorkoutRoute(it)) },
+                    onOpened = { id ->
+                        nav.popBackStack()
+                        nav.navigate(WorkoutRoute(id))
+                    },
+                    onSessionStarted = openSession,
+                )
+            }
+            composable<EditWorkoutRoute> { entry ->
+                val isNew = entry.toRoute<EditWorkoutRoute>().id == 0L
+                val picked by entry.savedStateHandle
+                    .getStateFlow<List<String>>(EditWorkoutViewModel.PICKED_KEY, emptyList())
+                    .collectAsStateWithLifecycle()
+                EditWorkoutScreen(
+                    picked = picked,
+                    onPickedConsumed = { entry.savedStateHandle[EditWorkoutViewModel.PICKED_KEY] = emptyList<String>() },
+                    onBack = { nav.popBackStack() },
+                    onPickExercises = { nav.navigate(PickExercisesRoute) },
+                    onSaved = { id ->
+                        nav.popBackStack()
+                        if (isNew) nav.navigate(WorkoutRoute(id))
+                    },
+                )
+            }
+            composable<PickExercisesRoute> {
+                LibraryScreen(
+                    onOpenExercise = { nav.navigate(ExerciseRoute(it)) },
+                    onCreateExercise = {},
+                    pickMode = true,
+                    onBack = { nav.popBackStack() },
+                    onPicked = { ids ->
+                        nav.previousBackStackEntry?.savedStateHandle?.set(EditWorkoutViewModel.PICKED_KEY, ArrayList(ids))
+                        nav.popBackStack()
+                    },
+                )
+            }
+            composable<SessionRoute>(
+                enterTransition = { slideInVertically(tween(350)) { it } + fadeIn() },
+                exitTransition = { fadeOut(tween(200)) },
+                popExitTransition = { slideOutVertically(tween(300)) { it } + fadeOut() },
+            ) {
+                SessionScreen(
+                    onFinished = { id ->
+                        nav.navigate(SummaryRoute(id)) { popUpTo<SessionRoute> { inclusive = true } }
+                    },
+                    onClose = { nav.popBackStack() },
+                )
+            }
+            composable<SummaryRoute> {
+                SummaryScreen(onDone = {
+                    nav.popBackStack()
+                    nav.navigateTopLevel(TopLevel.PROGRESS)
+                })
+            }
+            composable<SessionDetailRoute> {
+                SessionDetailScreen(onBack = { nav.popBackStack() })
             }
         }
     }
