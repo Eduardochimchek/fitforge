@@ -3,6 +3,7 @@ package app.fitforge.data.prefs
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -22,6 +23,9 @@ enum class ThemeMode(val label: String) { ESCURO("Escuro"), CLARO("Claro"), SIST
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.ESCURO,
     val homeEquipment: Set<String> = setOf("nenhum"),
+    val sound: Boolean = true,
+    val vibration: Boolean = true,
+    val countdownBeeps: Boolean = true,
 )
 
 @Singleton
@@ -30,12 +34,18 @@ class UserPrefsRepository @Inject constructor(@ApplicationContext private val co
         val SEED_VERSION = intPreferencesKey("seed_version")
         val THEME = stringPreferencesKey("theme")
         val HOME_EQUIPMENT = stringSetPreferencesKey("home_equipment")
+        val SOUND = booleanPreferencesKey("sound")
+        val VIBRATION = booleanPreferencesKey("vibration")
+        val COUNTDOWN = booleanPreferencesKey("countdown_beeps")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
         AppSettings(
             themeMode = p[Keys.THEME]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.ESCURO,
             homeEquipment = p[Keys.HOME_EQUIPMENT] ?: setOf("nenhum"),
+            sound = p[Keys.SOUND] ?: true,
+            vibration = p[Keys.VIBRATION] ?: true,
+            countdownBeeps = p[Keys.COUNTDOWN] ?: true,
         )
     }
 
@@ -47,6 +57,18 @@ class UserPrefsRepository @Inject constructor(@ApplicationContext private val co
 
     suspend fun setTheme(mode: ThemeMode) {
         context.dataStore.edit { it[Keys.THEME] = mode.name }
+    }
+
+    suspend fun setSound(v: Boolean) {
+        context.dataStore.edit { it[Keys.SOUND] = v }
+    }
+
+    suspend fun setVibration(v: Boolean) {
+        context.dataStore.edit { it[Keys.VIBRATION] = v }
+    }
+
+    suspend fun setCountdownBeeps(v: Boolean) {
+        context.dataStore.edit { it[Keys.COUNTDOWN] = v }
     }
 
     suspend fun setHomeEquipment(codes: Set<String>) {

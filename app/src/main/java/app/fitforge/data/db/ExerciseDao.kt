@@ -24,6 +24,9 @@ interface ExerciseDao {
     @Query("SELECT id FROM exercises WHERE favorite = 1")
     suspend fun favoriteIds(): List<String>
 
+    @Query("SELECT DISTINCT exercise_id FROM set_logs")
+    suspend fun loggedExerciseIds(): List<String>
+
     @Query("SELECT id FROM exercises WHERE custom = 0")
     suspend fun builtInIds(): List<String>
 

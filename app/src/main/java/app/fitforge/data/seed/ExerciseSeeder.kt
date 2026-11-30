@@ -31,12 +31,14 @@ private data class SeedExercise(
     val traduzido: Boolean,
     val imagens: List<String>,
     val dica: String? = null,
+    val pictograma: kotlinx.serialization.json.JsonElement? = null,
 )
 
 @Singleton
 class ExerciseSeeder @Inject constructor(
     @ApplicationContext private val context: Context,
     private val dao: ExerciseDao,
+    private val workoutDao: app.fitforge.data.db.WorkoutDao,
     private val prefs: UserPrefsRepository,
     private val json: Json,
 ) {
@@ -47,7 +49,7 @@ class ExerciseSeeder @Inject constructor(
         if (current >= file.versao && dao.builtInCount() > 0) return@withContext
         val favorites = dao.favoriteIds().toSet()
         dao.insertAll(file.exercicios.map { it.toEntity(it.id in favorites) })
-        val keep = file.exercicios.mapTo(HashSet()) { it.id }
+        val keep = file.exercicios.mapTo(HashSet()) { it.id } + workoutDao.usedExerciseIds() + dao.loggedExerciseIds()
         dao.builtInIds().filterNot { it in keep }.chunked(500).forEach { dao.deleteBuiltIn(it) }
         prefs.setSeedVersion(file.versao)
     }
@@ -68,5 +70,6 @@ class ExerciseSeeder @Inject constructor(
         tip = dica,
         translated = traduzido,
         favorite = favorite,
+        pictogram = pictograma?.takeIf { it !is kotlinx.serialization.json.JsonNull }?.toString(),
     )
 }

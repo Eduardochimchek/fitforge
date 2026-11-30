@@ -24,4 +24,5 @@ data class ExerciseEntity(
     @ColumnInfo(name = "video_url") val videoUrl: String? = null,
     val favorite: Boolean = false,
     @ColumnInfo(name = "created_at") val createdAt: Long = 0,
+    val pictogram: String? = null,
 )
