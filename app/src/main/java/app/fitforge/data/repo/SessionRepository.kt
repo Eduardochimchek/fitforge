@@ -42,6 +42,8 @@ class SessionRepository @Inject constructor(private val dao: SessionDao) {
         )
     }
 
+    suspend fun setsForExercises(ids: List<String>, excludeSession: Long) = dao.setsForExercises(ids, excludeSession)
+
     suspend fun previousSets(exerciseId: String, excludeSession: Long): List<SetLogEntity> {
         val sid = dao.lastSessionWith(exerciseId, excludeSession) ?: return emptyList()
         return dao.setsOfExercise(sid, exerciseId)

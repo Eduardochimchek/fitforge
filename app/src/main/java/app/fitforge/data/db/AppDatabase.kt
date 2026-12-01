@@ -12,14 +12,16 @@ import androidx.room.TypeConverters
         WorkoutItemEntity::class,
         SessionEntity::class,
         SetLogEntity::class,
+        BodyEntryEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun exerciseDao(): ExerciseDao
     abstract fun workoutDao(): WorkoutDao
     abstract fun sessionDao(): SessionDao
+    abstract fun bodyDao(): BodyDao
 }

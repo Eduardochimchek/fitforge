@@ -27,6 +27,7 @@ data class AppSettings(
     val vibration: Boolean = true,
     val countdownBeeps: Boolean = true,
     val timerSetupDone: Boolean = false,
+    val weeklyGoal: Int = 3,
 )
 
 @Singleton
@@ -39,6 +40,7 @@ class UserPrefsRepository @Inject constructor(@ApplicationContext private val co
         val VIBRATION = booleanPreferencesKey("vibration")
         val COUNTDOWN = booleanPreferencesKey("countdown_beeps")
         val TIMER_SETUP = booleanPreferencesKey("timer_setup_done")
+        val WEEKLY_GOAL = intPreferencesKey("weekly_goal")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -49,6 +51,7 @@ class UserPrefsRepository @Inject constructor(@ApplicationContext private val co
             vibration = p[Keys.VIBRATION] ?: true,
             countdownBeeps = p[Keys.COUNTDOWN] ?: true,
             timerSetupDone = p[Keys.TIMER_SETUP] ?: false,
+            weeklyGoal = p[Keys.WEEKLY_GOAL] ?: 3,
         )
     }
 
@@ -72,6 +75,10 @@ class UserPrefsRepository @Inject constructor(@ApplicationContext private val co
 
     suspend fun setCountdownBeeps(v: Boolean) {
         context.dataStore.edit { it[Keys.COUNTDOWN] = v }
+    }
+
+    suspend fun setWeeklyGoal(v: Int) {
+        context.dataStore.edit { it[Keys.WEEKLY_GOAL] = v.coerceIn(1, 7) }
     }
 
     suspend fun setTimerSetupDone() {

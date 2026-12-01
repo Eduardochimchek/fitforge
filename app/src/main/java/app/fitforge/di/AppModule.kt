@@ -40,6 +40,9 @@ object AppModule {
     fun provideSessionDao(db: AppDatabase): SessionDao = db.sessionDao()
 
     @Provides
+    fun provideBodyDao(db: AppDatabase): app.fitforge.data.db.BodyDao = db.bodyDao()
+
+    @Provides
     @Singleton
     @ApplicationScope
     fun provideAppScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

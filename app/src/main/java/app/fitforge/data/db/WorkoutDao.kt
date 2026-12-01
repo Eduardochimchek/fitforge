@@ -77,6 +77,22 @@ interface SessionDao {
     @Query("SELECT * FROM set_logs ORDER BY completed_at")
     fun observeAllSets(): Flow<List<SetLogEntity>>
 
+    @Query(
+        """
+        SELECT s.* FROM set_logs s JOIN sessions se ON se.id = s.session_id
+        WHERE s.exercise_id IN (:exerciseIds) AND se.status IN ('feito', 'parcial') AND se.id != :excludeSession
+        """,
+    )
+    suspend fun setsForExercises(exerciseIds: List<String>, excludeSession: Long): List<SetLogEntity>
+
+    @Query(
+        """
+        SELECT s.* FROM set_logs s JOIN sessions se ON se.id = s.session_id
+        WHERE se.status IN ('feito', 'parcial') ORDER BY s.completed_at
+        """,
+    )
+    fun observeValidSets(): Flow<List<SetLogEntity>>
+
     @Query("DELETE FROM sessions WHERE id = :id")
     suspend fun delete(id: Long)
 
