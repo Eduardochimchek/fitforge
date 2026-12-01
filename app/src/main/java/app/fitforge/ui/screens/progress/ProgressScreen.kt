@@ -75,6 +75,7 @@ import app.fitforge.domain.stats.Stats
 import app.fitforge.ui.components.ColumnChart
 import app.fitforge.ui.components.EmptyState
 import app.fitforge.ui.components.LineChart
+import app.fitforge.ui.components.WeightChart
 import app.fitforge.ui.components.ProgressRing
 import app.fitforge.ui.components.RoundButton
 import app.fitforge.ui.components.SelectChip
@@ -500,17 +501,15 @@ private fun RecordsCard(exercises: List<ExerciseSummary>) {
 @Composable
 private fun BodyCard(entries: List<app.fitforge.data.db.BodyEntryEntity>, onAdd: () -> Unit) {
     val weights = entries.filter { it.weightKg != null }
-    val last = weights.lastOrNull()
-    val first = weights.firstOrNull()
+    val average = Stats.movingAverage(weights.map { LocalDate.ofEpochDay(it.epochDay) to it.weightKg!! })
+    val delta = if (average.size >= 2) average.last() - average.first() else null
     ProgressCardBox(
         title = "Peso e medidas",
         subtitle = when {
-            last == null -> "Registre o peso de vez em quando para acompanhar"
-            first == null || first == last -> "Último: ${formatKg(last.weightKg)} kg"
-            else -> {
-                val d = last.weightKg!! - first.weightKg!!
-                "Último: ${formatKg(last.weightKg)} kg · ${if (d <= 0) "−" else "+"}${formatKg(kotlin.math.abs(Math.round(d * 10) / 10.0))} kg desde o início"
-            }
+            weights.isEmpty() -> "Registre o peso de vez em quando para acompanhar"
+            delta == null -> "Média de 7 dias: ${formatKg(Math.round(average.last() * 10) / 10.0)} kg"
+            else -> "Média de 7 dias: ${formatKg(Math.round(average.last() * 10) / 10.0)} kg · " +
+                "${if (delta <= 0) "−" else "+"}${formatKg(kotlin.math.abs(Math.round(delta * 10) / 10.0))} kg desde o início"
         },
         trailing = {
             FilledTonalButton(onClick = onAdd) {
@@ -520,12 +519,19 @@ private fun BodyCard(entries: List<app.fitforge.data.db.BodyEntryEntity>, onAdd:
         },
     ) {
         if (weights.isNotEmpty()) {
-            LineChart(
-                values = weights.map { it.weightKg!! },
+            WeightChart(
+                daily = weights.map { it.weightKg!! },
+                average = average,
                 labels = weights.map { LocalDate.ofEpochDay(it.epochDay).let { d -> "${d.dayOfMonth}/${d.monthValue}" } },
                 color = MaterialTheme.colorScheme.secondary,
                 modifier = Modifier.fillMaxWidth().height(170.dp),
             )
+            if (weights.size >= 2) {
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(top = 6.dp)) {
+                    Legend(MaterialTheme.colorScheme.secondary.copy(alpha = 0.55f), "Peso do dia")
+                    Legend(MaterialTheme.colorScheme.secondary, "Média de 7 dias")
+                }
+            }
         }
         val lastMeasures = entries.lastOrNull { listOf(it.waistCm, it.hipCm, it.chestCm, it.armCm, it.thighCm).any { m -> m != null } }
         if (lastMeasures != null) {

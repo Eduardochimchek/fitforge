@@ -87,4 +87,25 @@ class StatsTest {
         assertEquals("Carga máxima (kg)", label)
         assertEquals(listOf(42.5, 45.0), pts.map { it.value })
     }
+
+    @Test
+    fun mediaMovelUsaSoOsUltimos7Dias() {
+        val pts = listOf(
+            monday to 90.0,
+            monday.plusDays(1) to 92.0,
+            monday.plusDays(6) to 88.0,
+            monday.plusDays(7) to 86.0,
+        )
+        val ma = Stats.movingAverage(pts)
+        assertEquals(90.0, ma[0], 0.001)
+        assertEquals(91.0, ma[1], 0.001)
+        assertEquals(90.0, ma[2], 0.001)
+        assertEquals((92.0 + 88.0 + 86.0) / 3, ma[3], 0.001)
+    }
+
+    @Test
+    fun mediaMovelComRegistrosEspacadosViraOProprioValor() {
+        val pts = listOf(monday to 90.0, monday.plusDays(10) to 89.0)
+        assertEquals(listOf(90.0, 89.0), Stats.movingAverage(pts))
+    }
 }

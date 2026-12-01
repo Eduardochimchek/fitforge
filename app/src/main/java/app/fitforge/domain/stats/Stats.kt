@@ -158,5 +158,14 @@ object Stats {
         return label to bySession
     }
 
+    fun movingAverage(points: List<Pair<LocalDate, Double>>, days: Int = 7): List<Double> {
+        val sorted = points.sortedBy { it.first }
+        return sorted.map { (d, _) ->
+            val from = d.minusDays((days - 1).toLong())
+            val window = sorted.filter { !it.first.isBefore(from) && !it.first.isAfter(d) }
+            window.sumOf { it.second } / window.size
+        }
+    }
+
     fun fmt(v: Double): String = if (v % 1.0 == 0.0) v.toInt().toString() else String.format(java.util.Locale.forLanguageTag("pt-BR"), "%.1f", v)
 }
