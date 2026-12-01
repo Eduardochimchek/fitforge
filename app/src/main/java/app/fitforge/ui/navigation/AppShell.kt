@@ -44,6 +44,7 @@ import app.fitforge.ui.screens.setup.LocalSessionGate
 import app.fitforge.ui.screens.setup.SessionGate
 import app.fitforge.ui.screens.setup.TimerSetupScreen
 import app.fitforge.ui.screens.setup.readReliability
+import app.fitforge.ui.screens.onboarding.OnboardingScreen
 import androidx.compose.runtime.getValue
 import kotlinx.coroutines.flow.Flow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -77,7 +78,12 @@ import app.fitforge.ui.screens.session.SummaryScreen
 import app.fitforge.ui.screens.progress.SessionDetailScreen
 
 @Composable
-fun AppShell(openSessionEvents: Flow<Unit>, timerSetupDone: Boolean, onTimerSetupDone: () -> Unit) {
+fun AppShell(
+    openSessionEvents: Flow<Unit>,
+    openOnboardingEvents: Flow<Unit>,
+    timerSetupDone: Boolean,
+    onTimerSetupDone: () -> Unit,
+) {
     val nav = rememberNavController()
     val context = LocalContext.current
     val gate = remember { SessionGate() }
@@ -86,6 +92,9 @@ fun AppShell(openSessionEvents: Flow<Unit>, timerSetupDone: Boolean, onTimerSetu
     gate.openSetup = { nav.navigate(TimerSetupRoute(fromSession = true)) { launchSingleTop = true } }
     LaunchedEffect(nav) {
         openSessionEvents.collect { nav.navigate(SessionRoute) { launchSingleTop = true } }
+    }
+    LaunchedEffect(nav) {
+        openOnboardingEvents.collect { nav.navigate(OnboardingRoute()) { launchSingleTop = true } }
     }
     val entry by nav.currentBackStackEntryAsState()
     val dest = entry?.destination
@@ -138,7 +147,19 @@ fun AppShell(openSessionEvents: Flow<Unit>, timerSetupDone: Boolean, onTimerSetu
                 )
             }
             topLevel<ProgressRoute> { ProgressScreen(onOpenSession = { nav.navigate(SessionDetailRoute(it)) }) }
-            topLevel<ProfileRoute> { ProfileScreen(onOpenTimerSetup = { nav.navigate(TimerSetupRoute()) }) }
+            topLevel<ProfileRoute> {
+                ProfileScreen(
+                    onOpenTimerSetup = { nav.navigate(TimerSetupRoute()) },
+                    onEditProfile = { nav.navigate(OnboardingRoute(edit = true)) },
+                    onOpenWorkout = { nav.navigate(WorkoutRoute(it)) },
+                )
+            }
+            composable<OnboardingRoute>(
+                enterTransition = { fadeIn(tween(300)) },
+                popExitTransition = { fadeOut(tween(250)) },
+            ) { entry ->
+                OnboardingScreen(edit = entry.toRoute<OnboardingRoute>().edit, onDone = { nav.popBackStack() })
+            }
             composable<ExerciseRoute> { e ->
                 val id = e.toRoute<ExerciseRoute>().id
                 ExerciseDetailScreen(

@@ -28,6 +28,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -45,6 +46,8 @@ class MainViewModel @Inject constructor(
 
     private val openSession = Channel<Unit>(Channel.CONFLATED)
     val openSessionEvents = openSession.receiveAsFlow()
+    private val openOnboarding = Channel<Unit>(Channel.CONFLATED)
+    val openOnboardingEvents = openOnboarding.receiveAsFlow()
 
     val settings: StateFlow<AppSettings?> = prefs.settings
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -54,6 +57,7 @@ class MainViewModel @Inject constructor(
             runCatching { seeder.seedIfNeeded() }
             runCatching { sessions.restore() }
             if (sessions.state.value != null) openSession.trySend(Unit)
+            else if (!prefs.onboardingDone.first()) openOnboarding.trySend(Unit)
             _ready.value = true
             workouts.prefetchAllUsed()
         }
@@ -89,6 +93,7 @@ class MainActivity : ComponentActivity() {
                 CompositionLocalProvider(LocalImageStore provides imageStore) {
                     AppShell(
                         openSessionEvents = vm.openSessionEvents,
+                        openOnboardingEvents = vm.openOnboardingEvents,
                         timerSetupDone = s.timerSetupDone,
                         onTimerSetupDone = vm::markTimerSetupDone,
                     )

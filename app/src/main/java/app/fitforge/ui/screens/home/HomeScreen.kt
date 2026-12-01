@@ -81,6 +81,9 @@ data class HomeState(
     val streakWeeks: Int = 0,
     val activeName: String? = null,
     val loaded: Boolean = false,
+    val restDay: Boolean = false,
+    val nextPlanned: String? = null,
+    val doneToday: Boolean = false,
 )
 
 @HiltViewModel
@@ -96,16 +99,28 @@ class HomeViewModel @Inject constructor(
 
     val state: StateFlow<HomeState> = combine(
         workouts.all,
-        sessions.observeLastWorkoutId(),
-        combine(sessions.history, prefs.settings) { h, st ->
-            Stats.streak(h.map { SessionData(it.id, it.status, it.startedAt) }, st.weeklyGoal)
+        combine(sessions.observeLastWorkoutId(), prefs.schedule) { a, b -> a to b },
+        combine(sessions.history, prefs.settings, prefs.goalHistory) { h, st, gh ->
+            Stats.streak(h.map { SessionData(it.id, it.status, it.startedAt) }, st.weeklyGoal, history = gh) to
+                h.any { it.status != "pulado" && Stats.day(it.startedAt) == LocalDate.now() }
         },
         active.state.map { it?.plan?.name },
-    ) { list, lastId, streak, activeName ->
-        val next = if (list.isEmpty()) null else {
+    ) { list, (lastId, schedule), (streak, doneToday), activeName ->
+        val byId = list.associateBy { it.workout.id }
+        val todayDow = LocalDate.now().dayOfWeek.value
+        val planned = schedule.filterValues { it in byId }
+        val usePlan = planned.isNotEmpty()
+        val next = if (usePlan) {
+            planned[todayDow]?.let { byId[it] }
+        } else if (list.isEmpty()) null else {
             val idx = list.indexOfFirst { it.workout.id == lastId }
             list[(idx + 1).mod(list.size)]
         }
+        val nextPlanned = if (usePlan) {
+            (1..7).map { (todayDow + it - 1) % 7 + 1 }.firstOrNull { it in planned }?.let { d ->
+                app.fitforge.ui.screens.onboarding.WEEKDAY_LONG[d - 1] + " · " + byId[planned.getValue(d)]!!.workout.name
+            }
+        } else null
         HomeState(
             today = next?.let { w ->
                 val items = w.items
@@ -121,6 +136,9 @@ class HomeViewModel @Inject constructor(
             streakWeeks = streak.weeks,
             activeName = activeName,
             loaded = true,
+            restDay = usePlan && next == null,
+            nextPlanned = nextPlanned,
+            doneToday = doneToday,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeState())
 
@@ -199,7 +217,33 @@ fun HomeScreen(
                     }
                 }
                 Spacer(Modifier.height(10.dp))
-                if (today != null) {
+                if (s.restDay) {
+                    Text("Hoje é descanso", style = MaterialTheme.typography.headlineSmall, color = Color.White)
+                    Text(
+                        (s.nextPlanned?.let { "Próximo: $it. " } ?: "") + "Uma mobilidade leve ajuda na recuperação.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = 0.85f),
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    Row(
+                        Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(Color.White)
+                            .bounceClick { onOpenTemplate("mobilidade_10") }
+                            .padding(horizontal = 18.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Mobilidade 10 min", style = MaterialTheme.typography.titleSmall, color = EmberDeep)
+                    }
+                } else if (today != null) {
+                    if (s.doneToday) {
+                        Text(
+                            "Feito hoje! Quer mais um?",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Color.White,
+                            modifier = Modifier.padding(bottom = 4.dp),
+                        )
+                    }
                     Text(today.name, style = MaterialTheme.typography.headlineSmall, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(
                         "${today.exercises} exercícios · ~${formatMinutes(today.minutes)}",

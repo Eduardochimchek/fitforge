@@ -96,7 +96,12 @@ class ProfileViewModel @Inject constructor(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ProfileScreen(onOpenTimerSetup: () -> Unit, vm: ProfileViewModel = hiltViewModel()) {
+fun ProfileScreen(
+    onOpenTimerSetup: () -> Unit,
+    onEditProfile: () -> Unit,
+    onOpenWorkout: (Long) -> Unit,
+    vm: ProfileViewModel = hiltViewModel(),
+) {
     val s by vm.settings.collectAsStateWithLifecycle()
     val d by vm.download.collectAsStateWithLifecycle()
     Column(
@@ -107,11 +112,8 @@ fun ProfileScreen(onOpenTimerSetup: () -> Unit, vm: ProfileViewModel = hiltViewM
             .padding(20.dp),
     ) {
         Text("Perfil", style = MaterialTheme.typography.headlineLarge)
-        Text(
-            "Seus dados, objetivo e plano chegam na próxima versão. Por enquanto, ajuste o app:",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        ProfileHeader(onEdit = onEditProfile)
+        PlanCard(onRegenerate = onEditProfile, onOpenWorkout = onOpenWorkout)
 
         Card("Tema") {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -44,6 +44,10 @@ class UserPrefsRepository @Inject constructor(@ApplicationContext private val co
         val COUNTDOWN = booleanPreferencesKey("countdown_beeps")
         val TIMER_SETUP = booleanPreferencesKey("timer_setup_done")
         val WEEKLY_GOAL = intPreferencesKey("weekly_goal")
+        val GOAL_HISTORY = stringPreferencesKey("goal_history")
+        val PROFILE = stringPreferencesKey("profile")
+        val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
+        val SCHEDULE = stringPreferencesKey("plan_schedule")
         val LAST_BACKUP = androidx.datastore.preferences.core.longPreferencesKey("last_backup_at")
     }
 
@@ -114,14 +118,51 @@ class UserPrefsRepository @Inject constructor(@ApplicationContext private val co
         context.dataStore.edit { it[Keys.COUNTDOWN] = v }
     }
 
+    private val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+
+    val profile: Flow<app.fitforge.domain.plan.UserProfile?> = context.dataStore.data.map { p ->
+        p[Keys.PROFILE]?.let { runCatching { json.decodeFromString<app.fitforge.domain.plan.UserProfile>(it) }.getOrNull() }
+    }
+
+    val onboardingDone: Flow<Boolean> = context.dataStore.data.map { it[Keys.ONBOARDING_DONE] ?: false }
+
+    val schedule: Flow<Map<Int, Long>> = context.dataStore.data.map { p ->
+        p[Keys.SCHEDULE]?.let { runCatching { json.decodeFromString<Map<Int, Long>>(it) }.getOrNull() } ?: emptyMap()
+    }
+
+    suspend fun setProfile(profile: app.fitforge.domain.plan.UserProfile) {
+        context.dataStore.edit { it[Keys.PROFILE] = json.encodeToString(profile) }
+    }
+
+    suspend fun setOnboardingDone() {
+        context.dataStore.edit { it[Keys.ONBOARDING_DONE] = true }
+    }
+
+    suspend fun setSchedule(map: Map<Int, Long>) {
+        context.dataStore.edit { it[Keys.SCHEDULE] = json.encodeToString(map) }
+    }
+
     val lastBackupAt: Flow<Long?> = context.dataStore.data.map { it[Keys.LAST_BACKUP] }
 
     suspend fun setLastBackupAt(t: Long) {
         context.dataStore.edit { it[Keys.LAST_BACKUP] = t }
     }
 
+    val goalHistory: Flow<Map<Long, Int>> = context.dataStore.data.map { p ->
+        p[Keys.GOAL_HISTORY]?.let { runCatching { json.decodeFromString<Map<Long, Int>>(it) }.getOrNull() } ?: emptyMap()
+    }
+
     suspend fun setWeeklyGoal(v: Int) {
-        context.dataStore.edit { it[Keys.WEEKLY_GOAL] = v.coerceIn(1, 7) }
+        context.dataStore.edit { p ->
+            val old = p[Keys.WEEKLY_GOAL] ?: 3
+            val newGoal = v.coerceIn(1, 7)
+            val hist = p[Keys.GOAL_HISTORY]?.let { runCatching { json.decodeFromString<Map<Long, Int>>(it) }.getOrNull() }.orEmpty().toMutableMap()
+            val thisWeek = java.time.LocalDate.now().with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)).toEpochDay()
+            if (hist.isEmpty()) hist[0L] = old
+            hist[thisWeek] = newGoal
+            p[Keys.GOAL_HISTORY] = json.encodeToString(hist)
+            p[Keys.WEEKLY_GOAL] = newGoal
+        }
     }
 
     suspend fun setTimerSetupDone() {

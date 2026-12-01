@@ -74,8 +74,8 @@ class ProgressViewModel @Inject constructor(
         sessionDao.observeValidSets(),
         exercises.all,
         body.all,
-        combine(prefs.settings, selected) { s, sel -> s.weeklyGoal to sel },
-    ) { history, validSets, allEx, bodyEntries, (goal, sel) ->
+        combine(prefs.settings, selected, prefs.goalHistory) { s, sel, gh -> Triple(s.weeklyGoal, sel, gh) },
+    ) { history, validSets, allEx, bodyEntries, (goal, sel, goalHistory) ->
         val names = allEx.associate { it.id to it.name }
         val sessionData = history.map { SessionData(it.id, it.status, it.startedAt) }
         val today = LocalDate.now()
@@ -97,7 +97,7 @@ class ProgressViewModel @Inject constructor(
         val setsBySession = validSets.groupBy { it.sessionId }
         ProgressState(
             loaded = true,
-            streak = Stats.streak(sessionData, goal, today),
+            streak = Stats.streak(sessionData, goal, today, goalHistory),
             dayStatus = Stats.dayStatuses(sessionData),
             sessionsByDay = history.groupBy { Stats.day(it.startedAt) },
             weekLabels = weeks.map { it.format(shortDate) },

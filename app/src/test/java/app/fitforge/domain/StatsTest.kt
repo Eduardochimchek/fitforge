@@ -108,4 +108,15 @@ class StatsTest {
         val pts = listOf(monday to 90.0, monday.plusDays(10) to 89.0)
         assertEquals(listOf(90.0, 89.0), Stats.movingAverage(pts))
     }
+
+    @Test
+    fun mudarAMetaNaoApagaSemanasPassadas() {
+        val sessions = listOf(
+            s(1, monday.minusWeeks(2)), s(2, monday.minusWeeks(2).plusDays(2)), s(3, monday.minusWeeks(2).plusDays(4)),
+            s(4, monday.minusWeeks(1)), s(5, monday.minusWeeks(1).plusDays(2)), s(6, monday.minusWeeks(1).plusDays(4)),
+        )
+        val hist = mapOf(0L to 3, monday.toEpochDay() to 4)
+        assertEquals(2, Stats.streak(sessions, goal = 4, today = monday.plusDays(1), history = hist).weeks)
+        assertEquals(0, Stats.streak(sessions, goal = 4, today = monday.plusDays(1)).weeks)
+    }
 }

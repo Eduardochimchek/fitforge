@@ -64,13 +64,25 @@ object Stats {
 
     data class Streak(val weeks: Int, val thisWeek: Int, val goal: Int, val best: Int)
 
-    fun streak(sessions: List<SessionData>, goal: Int, today: LocalDate = LocalDate.now()): Streak {
+    fun goalAt(history: Map<Long, Int>, current: Int, week: LocalDate): Int {
+        if (history.isEmpty()) return current
+        val key = week.toEpochDay()
+        return history.filterKeys { it <= key }.maxByOrNull { it.key }?.value ?: history.minBy { it.key }.value
+    }
+
+    fun streak(
+        sessions: List<SessionData>,
+        goal: Int,
+        today: LocalDate = LocalDate.now(),
+        history: Map<Long, Int> = emptyMap(),
+    ): Streak {
         val counts = weeklyCounts(sessions)
         val current = weekStart(today)
+        val goalFor = { w: LocalDate -> if (w == current) goal else goalAt(history, goal, w) }
         val thisWeek = counts[current] ?: 0
         var weeks = if (thisWeek >= goal) 1 else 0
         var w = current.minusWeeks(1)
-        while ((counts[w] ?: 0) >= goal) {
+        while ((counts[w] ?: 0) >= goalFor(w)) {
             weeks++
             w = w.minusWeeks(1)
         }
@@ -80,7 +92,7 @@ object Stats {
         if (first != null) {
             var x: LocalDate = first
             while (!x.isAfter(current)) {
-                if ((counts[x] ?: 0) >= goal) {
+                if ((counts[x] ?: 0) >= goalFor(x)) {
                     run++
                     best = maxOf(best, run)
                 } else if (x != current) {
