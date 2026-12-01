@@ -193,7 +193,7 @@ class WorkoutService : LifecycleService() {
     }
 
     companion object {
-        const val CHANNEL_ONGOING = "treino_ativo"
+        const val CHANNEL_ONGOING = "treino_em_andamento"
         const val CHANNEL_ALERT = "treino_alerta"
         const val NOTIF_ID = 42
         const val ALERT_ID = 43
@@ -202,10 +202,14 @@ class WorkoutService : LifecycleService() {
 
         fun createChannels(context: Context) {
             val nm = context.getSystemService(NotificationManager::class.java)
+            nm.deleteNotificationChannel("treino_ativo")
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_ONGOING, "Treino em andamento", NotificationManager.IMPORTANCE_LOW).apply {
+                NotificationChannel(CHANNEL_ONGOING, "Treino em andamento", NotificationManager.IMPORTANCE_DEFAULT).apply {
                     description = "Cronômetro e timer de descanso durante o treino"
                     setShowBadge(false)
+                    setSound(null, null)
+                    enableVibration(false)
+                    lockscreenVisibility = Notification.VISIBILITY_PUBLIC
                 },
             )
             nm.createNotificationChannel(
