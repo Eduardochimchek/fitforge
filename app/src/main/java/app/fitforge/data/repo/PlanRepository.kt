@@ -19,6 +19,7 @@ class PlanRepository @Inject constructor(
     private val workouts: WorkoutRepository,
     private val workoutDao: WorkoutDao,
     private val prefs: UserPrefsRepository,
+    private val reminders: javax.inject.Provider<app.fitforge.reminders.ReminderScheduler>,
 ) {
     val schedule: Flow<Map<Int, Long>> = prefs.schedule
 
@@ -62,12 +63,14 @@ class PlanRepository @Inject constructor(
         }
         prefs.setSchedule(plan.weekdays.zip(ids).toMap())
         prefs.setWeeklyGoal(plan.workouts.size)
+        reminders.get().reschedule()
     }
 
     suspend fun setDay(weekday: Int, workoutId: Long?) {
         val cur = prefs.schedule.first().toMutableMap()
         if (workoutId == null) cur.remove(weekday) else cur[weekday] = workoutId
         prefs.setSchedule(cur)
+        reminders.get().reschedule()
     }
 
     companion object {

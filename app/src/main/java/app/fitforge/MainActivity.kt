@@ -40,6 +40,7 @@ class MainViewModel @Inject constructor(
     seeder: ExerciseSeeder,
     sessions: ActiveSessionManager,
     workouts: WorkoutRepository,
+    reminders: app.fitforge.reminders.ReminderScheduler,
 ) : ViewModel() {
     private val _ready = MutableStateFlow(false)
     val ready: StateFlow<Boolean> = _ready
@@ -60,6 +61,7 @@ class MainViewModel @Inject constructor(
             else if (!prefs.onboardingDone.first()) openOnboarding.trySend(Unit)
             _ready.value = true
             workouts.prefetchAllUsed()
+            runCatching { reminders.reschedule() }
         }
     }
 

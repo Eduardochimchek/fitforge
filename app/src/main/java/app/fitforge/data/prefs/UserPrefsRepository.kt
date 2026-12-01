@@ -45,6 +45,10 @@ class UserPrefsRepository @Inject constructor(@ApplicationContext private val co
         val TIMER_SETUP = booleanPreferencesKey("timer_setup_done")
         val WEEKLY_GOAL = intPreferencesKey("weekly_goal")
         val GOAL_HISTORY = stringPreferencesKey("goal_history")
+        val REM_ON = booleanPreferencesKey("reminders_enabled")
+        val REM_TIME = intPreferencesKey("reminders_minute")
+        val REM_FOLLOW = booleanPreferencesKey("reminders_follow_plan")
+        val REM_DAYS = stringSetPreferencesKey("reminders_days")
         val PROFILE = stringPreferencesKey("profile")
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val SCHEDULE = stringPreferencesKey("plan_schedule")
@@ -146,6 +150,24 @@ class UserPrefsRepository @Inject constructor(@ApplicationContext private val co
 
     suspend fun setLastBackupAt(t: Long) {
         context.dataStore.edit { it[Keys.LAST_BACKUP] = t }
+    }
+
+    val reminders: Flow<app.fitforge.reminders.ReminderSettings> = context.dataStore.data.map { p ->
+        app.fitforge.reminders.ReminderSettings(
+            enabled = p[Keys.REM_ON] ?: false,
+            minuteOfDay = p[Keys.REM_TIME] ?: (18 * 60),
+            followPlan = p[Keys.REM_FOLLOW] ?: true,
+            days = p[Keys.REM_DAYS]?.mapNotNull { it.toIntOrNull() }?.toSet() ?: setOf(1, 2, 3, 4, 5),
+        )
+    }
+
+    suspend fun setReminders(r: app.fitforge.reminders.ReminderSettings) {
+        context.dataStore.edit {
+            it[Keys.REM_ON] = r.enabled
+            it[Keys.REM_TIME] = r.minuteOfDay
+            it[Keys.REM_FOLLOW] = r.followPlan
+            it[Keys.REM_DAYS] = r.days.map { d -> d.toString() }.toSet()
+        }
     }
 
     val goalHistory: Flow<Map<Long, Int>> = context.dataStore.data.map { p ->

@@ -114,6 +114,7 @@ fun ProfileScreen(
         Text("Perfil", style = MaterialTheme.typography.headlineLarge)
         ProfileHeader(onEdit = onEditProfile)
         PlanCard(onRegenerate = onEditProfile, onOpenWorkout = onOpenWorkout)
+        ReminderCard()
 
         Card("Tema") {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
