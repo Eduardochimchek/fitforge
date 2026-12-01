@@ -23,6 +23,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object SessionRoute
 @Serializable data class SummaryRoute(val sessionId: Long)
 @Serializable data class SessionDetailRoute(val id: Long)
+@Serializable data class TimerSetupRoute(val fromSession: Boolean = false)
 
 enum class TopLevel(val route: Any, val label: String, val icon: ImageVector) {
     HOME(HomeRoute, "Início", Icons.Rounded.Home),

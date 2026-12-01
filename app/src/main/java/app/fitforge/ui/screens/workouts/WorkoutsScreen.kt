@@ -60,7 +60,7 @@ import app.fitforge.ui.components.Stepper
 import app.fitforge.ui.components.Tag
 import app.fitforge.ui.components.bounceClick
 import app.fitforge.ui.components.formatMinutes
-import app.fitforge.ui.components.rememberNotificationPermission
+import app.fitforge.ui.screens.setup.rememberSessionGate
 import app.fitforge.ui.theme.CategoryColors
 import app.fitforge.ui.theme.Ember
 import app.fitforge.ui.theme.Sky
@@ -97,7 +97,7 @@ fun WorkoutsScreen(
     val templates by vm.templateCards.collectAsStateWithLifecycle()
     val active by vm.activeSessionName.collectAsStateWithLifecycle()
     var showTimer by rememberSaveable { mutableStateOf(false) }
-    val askNotif = rememberNotificationPermission()
+    val gate = rememberSessionGate()
 
     Box(Modifier.fillMaxSize()) {
         LazyColumn(contentPadding = PaddingValues(bottom = 100.dp)) {
@@ -128,8 +128,7 @@ fun WorkoutsScreen(
                     w,
                     onClick = { onOpenWorkout(w.id) },
                     onStart = {
-                        askNotif()
-                        vm.startWorkout(w.id, onSessionStarted)
+                        gate { vm.startWorkout(w.id, onSessionStarted) }
                     },
                     modifier = Modifier.animateItem(),
                 )
@@ -159,8 +158,7 @@ fun WorkoutsScreen(
         ModalBottomSheet(onDismissRequest = { showTimer = false }) {
             FreeTimerSheet { mode, work, rest, rounds ->
                 showTimer = false
-                askNotif()
-                vm.startFreeTimer(mode, work, rest, rounds, onSessionStarted)
+                gate { vm.startFreeTimer(mode, work, rest, rounds, onSessionStarted) }
             }
         }
     }

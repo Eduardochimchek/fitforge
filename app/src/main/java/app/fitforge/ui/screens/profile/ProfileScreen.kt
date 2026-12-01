@@ -27,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
@@ -95,7 +96,7 @@ class ProfileViewModel @Inject constructor(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ProfileScreen(vm: ProfileViewModel = hiltViewModel()) {
+fun ProfileScreen(onOpenTimerSetup: () -> Unit, vm: ProfileViewModel = hiltViewModel()) {
     val s by vm.settings.collectAsStateWithLifecycle()
     val d by vm.download.collectAsStateWithLifecycle()
     Column(
@@ -133,6 +134,21 @@ fun ProfileScreen(vm: ProfileViewModel = hiltViewModel()) {
                     SelectChip(e.label, e.code in s.homeEquipment, { vm.toggleEquipment(e) })
                 }
             }
+        }
+
+        val context = androidx.compose.ui.platform.LocalContext.current
+        var reliability by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(app.fitforge.ui.screens.setup.readReliability(context)) }
+        androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+            reliability = app.fitforge.ui.screens.setup.readReliability(context)
+            onPauseOrDispose { }
+        }
+        Card("Timer confiável", "Notificações, bateria e apps em suspensão: o que o timer precisa para funcionar de tela bloqueada.") {
+            Text(
+                "${reliability.okCount} de 3 ok",
+                style = MaterialTheme.typography.labelLarge,
+                color = if (reliability.allOk) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
+            )
+            androidx.compose.material3.TextButton(onClick = onOpenTimerSetup) { Text(if (reliability.allOk) "Revisar" else "Resolver pendências") }
         }
 
         Card("Alertas do treino", "Avisos no fim do descanso e nas trocas do timer intervalado.") {

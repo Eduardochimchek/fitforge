@@ -35,7 +35,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class MainViewModel @Inject constructor(
-    prefs: UserPrefsRepository,
+    private val prefs: UserPrefsRepository,
     seeder: ExerciseSeeder,
     sessions: ActiveSessionManager,
     workouts: WorkoutRepository,
@@ -57,6 +57,10 @@ class MainViewModel @Inject constructor(
             _ready.value = true
             workouts.prefetchAllUsed()
         }
+    }
+
+    fun markTimerSetupDone() {
+        viewModelScope.launch { prefs.setTimerSetupDone() }
     }
 
     fun requestOpenSession() {
@@ -83,7 +87,11 @@ class MainActivity : ComponentActivity() {
             val s = settings ?: AppSettings()
             FitForgeTheme(mode = s.themeMode) {
                 CompositionLocalProvider(LocalImageStore provides imageStore) {
-                    AppShell(openSessionEvents = vm.openSessionEvents)
+                    AppShell(
+                        openSessionEvents = vm.openSessionEvents,
+                        timerSetupDone = s.timerSetupDone,
+                        onTimerSetupDone = vm::markTimerSetupDone,
+                    )
                 }
             }
         }

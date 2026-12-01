@@ -81,7 +81,7 @@ import app.fitforge.ui.components.Tag
 import app.fitforge.ui.components.bounceClick
 import app.fitforge.ui.components.formatMinutes
 import app.fitforge.ui.components.formatSetShort
-import app.fitforge.ui.components.rememberNotificationPermission
+import app.fitforge.ui.screens.setup.rememberSessionGate
 import app.fitforge.ui.navigation.TemplateRoute
 import app.fitforge.ui.navigation.WorkoutRoute
 import app.fitforge.ui.theme.Ember
@@ -141,7 +141,7 @@ fun TemplateScreen(
 ) {
     val t by vm.template.collectAsStateWithLifecycle()
     val plans by vm.plans.collectAsStateWithLifecycle()
-    val askNotif = rememberNotificationPermission()
+    val gate = rememberSessionGate()
     val tpl = t ?: return Box(Modifier.fillMaxSize())
     val c = templateColor(tpl.icone)
     Box(Modifier.fillMaxSize()) {
@@ -175,8 +175,7 @@ fun TemplateScreen(
             }
             plans.forEachIndexed { i, pv ->
                 PlanCard(pv, showTitle = plans.size > 1) {
-                    askNotif()
-                    vm.start(i, onSessionStarted)
+                    gate { vm.start(i, onSessionStarted) }
                 }
             }
         }
@@ -199,7 +198,7 @@ fun TemplateScreen(
             }
             if (plans.size == 1) {
                 Button(
-                    onClick = { askNotif(); vm.start(0, onSessionStarted) },
+                    onClick = { gate { vm.start(0, onSessionStarted) } },
                     shape = RoundedCornerShape(18.dp),
                     modifier = Modifier.weight(1f).height(56.dp),
                 ) {
@@ -346,7 +345,7 @@ fun WorkoutDetailScreen(
     var menu by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var skipDialog by remember { mutableStateOf(false) }
-    val askNotif = rememberNotificationPermission()
+    val gate = rememberSessionGate()
     val pv = v ?: return Box(Modifier.fillMaxSize())
 
     Box(Modifier.fillMaxSize()) {
@@ -410,7 +409,7 @@ fun WorkoutDetailScreen(
             }
         }
         Button(
-            onClick = { askNotif(); vm.start(onSessionStarted) },
+            onClick = { gate { vm.start(onSessionStarted) } },
             enabled = pv.plan.items.isNotEmpty(),
             shape = RoundedCornerShape(20.dp),
             modifier = Modifier

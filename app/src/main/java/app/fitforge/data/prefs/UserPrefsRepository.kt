@@ -26,6 +26,7 @@ data class AppSettings(
     val sound: Boolean = true,
     val vibration: Boolean = true,
     val countdownBeeps: Boolean = true,
+    val timerSetupDone: Boolean = false,
 )
 
 @Singleton
@@ -37,6 +38,7 @@ class UserPrefsRepository @Inject constructor(@ApplicationContext private val co
         val SOUND = booleanPreferencesKey("sound")
         val VIBRATION = booleanPreferencesKey("vibration")
         val COUNTDOWN = booleanPreferencesKey("countdown_beeps")
+        val TIMER_SETUP = booleanPreferencesKey("timer_setup_done")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -46,6 +48,7 @@ class UserPrefsRepository @Inject constructor(@ApplicationContext private val co
             sound = p[Keys.SOUND] ?: true,
             vibration = p[Keys.VIBRATION] ?: true,
             countdownBeeps = p[Keys.COUNTDOWN] ?: true,
+            timerSetupDone = p[Keys.TIMER_SETUP] ?: false,
         )
     }
 
@@ -69,6 +72,10 @@ class UserPrefsRepository @Inject constructor(@ApplicationContext private val co
 
     suspend fun setCountdownBeeps(v: Boolean) {
         context.dataStore.edit { it[Keys.COUNTDOWN] = v }
+    }
+
+    suspend fun setTimerSetupDone() {
+        context.dataStore.edit { it[Keys.TIMER_SETUP] = true }
     }
 
     suspend fun setHomeEquipment(codes: Set<String>) {

@@ -50,7 +50,7 @@ import app.fitforge.domain.model.StepBuilder
 import app.fitforge.session.ActiveSessionManager
 import app.fitforge.ui.components.bounceClick
 import app.fitforge.ui.components.formatMinutes
-import app.fitforge.ui.components.rememberNotificationPermission
+import app.fitforge.ui.screens.setup.rememberSessionGate
 import app.fitforge.ui.screens.workouts.ActiveBanner
 import app.fitforge.ui.theme.Ember
 import app.fitforge.ui.theme.EmberDeep
@@ -136,7 +136,7 @@ fun HomeScreen(
     vm: HomeViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
-    val askNotif = rememberNotificationPermission()
+    val gate = rememberSessionGate()
     val greeting = when (LocalTime.now().hour) {
         in 5..11 -> "Bom dia"
         in 12..17 -> "Boa tarde"
@@ -196,8 +196,7 @@ fun HomeScreen(
                             .clip(RoundedCornerShape(50))
                             .background(Color.White)
                             .bounceClick {
-                                askNotif()
-                                vm.startWorkout(today.id, onSessionStarted)
+                                gate { vm.startWorkout(today.id, onSessionStarted) }
                             }
                             .padding(horizontal = 18.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -223,8 +222,7 @@ fun HomeScreen(
             subtitle = "20 minutos, sem equipamento · começa agora",
             accent = MaterialTheme.colorScheme.secondary,
             onClick = {
-                askNotif()
-                vm.startQuickHome(onSessionStarted)
+                gate { vm.startQuickHome(onSessionStarted) }
             },
         )
         Spacer(Modifier.height(12.dp))

@@ -35,7 +35,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalContext
+import app.fitforge.ui.screens.setup.LocalSessionGate
+import app.fitforge.ui.screens.setup.SessionGate
+import app.fitforge.ui.screens.setup.TimerSetupScreen
+import app.fitforge.ui.screens.setup.readReliability
 import androidx.compose.runtime.getValue
 import kotlinx.coroutines.flow.Flow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -69,8 +77,13 @@ import app.fitforge.ui.screens.session.SummaryScreen
 import app.fitforge.ui.screens.progress.SessionDetailScreen
 
 @Composable
-fun AppShell(openSessionEvents: Flow<Unit>) {
+fun AppShell(openSessionEvents: Flow<Unit>, timerSetupDone: Boolean, onTimerSetupDone: () -> Unit) {
     val nav = rememberNavController()
+    val context = LocalContext.current
+    val gate = remember { SessionGate() }
+    val setupDone by rememberUpdatedState(timerSetupDone)
+    gate.needsSetup = { !setupDone && !readReliability(context).allOk }
+    gate.openSetup = { nav.navigate(TimerSetupRoute(fromSession = true)) { launchSingleTop = true } }
     LaunchedEffect(nav) {
         openSessionEvents.collect { nav.navigate(SessionRoute) { launchSingleTop = true } }
     }
@@ -78,6 +91,7 @@ fun AppShell(openSessionEvents: Flow<Unit>) {
     val dest = entry?.destination
     val current = TopLevel.entries.firstOrNull { t -> dest?.hasRoute(t.route::class) == true }
 
+    CompositionLocalProvider(LocalSessionGate provides gate) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
@@ -123,7 +137,7 @@ fun AppShell(openSessionEvents: Flow<Unit>) {
                 )
             }
             topLevel<ProgressRoute> { ProgressScreen(onOpenSession = { nav.navigate(SessionDetailRoute(it)) }) }
-            topLevel<ProfileRoute> { ProfileScreen() }
+            topLevel<ProfileRoute> { ProfileScreen(onOpenTimerSetup = { nav.navigate(TimerSetupRoute()) }) }
             composable<ExerciseRoute> { e ->
                 val id = e.toRoute<ExerciseRoute>().id
                 ExerciseDetailScreen(
@@ -211,7 +225,20 @@ fun AppShell(openSessionEvents: Flow<Unit>) {
             composable<SessionDetailRoute> {
                 SessionDetailScreen(onBack = { nav.popBackStack() })
             }
+            composable<TimerSetupRoute> { entry ->
+                val fromSession = entry.toRoute<TimerSetupRoute>().fromSession
+                TimerSetupScreen(
+                    fromSession = fromSession,
+                    onBack = { nav.popBackStack() },
+                    onContinue = {
+                        onTimerSetupDone()
+                        nav.popBackStack()
+                        gate.consume()?.invoke()
+                    },
+                )
+            }
         }
+    }
     }
 }
 
