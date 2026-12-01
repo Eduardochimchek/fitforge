@@ -18,6 +18,9 @@ import javax.inject.Singleton
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "prefs")
 
+@kotlinx.serialization.Serializable
+data class PrefValue(val key: String, val type: String, val value: String? = null, val values: List<String> = emptyList())
+
 enum class ThemeMode(val label: String) { ESCURO("Escuro"), CLARO("Claro"), SISTEMA("Seguir o sistema") }
 
 data class AppSettings(
@@ -41,6 +44,7 @@ class UserPrefsRepository @Inject constructor(@ApplicationContext private val co
         val COUNTDOWN = booleanPreferencesKey("countdown_beeps")
         val TIMER_SETUP = booleanPreferencesKey("timer_setup_done")
         val WEEKLY_GOAL = intPreferencesKey("weekly_goal")
+        val LAST_BACKUP = androidx.datastore.preferences.core.longPreferencesKey("last_backup_at")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -53,6 +57,39 @@ class UserPrefsRepository @Inject constructor(@ApplicationContext private val co
             timerSetupDone = p[Keys.TIMER_SETUP] ?: false,
             weeklyGoal = p[Keys.WEEKLY_GOAL] ?: 3,
         )
+    }
+
+    suspend fun exportAll(): List<PrefValue> = context.dataStore.data.first().asMap().mapNotNull { (k, v) ->
+        if (k.name == "seed_version") return@mapNotNull null
+        when (v) {
+            is Boolean -> PrefValue(k.name, "bool", v.toString())
+            is Int -> PrefValue(k.name, "int", v.toString())
+            is Long -> PrefValue(k.name, "long", v.toString())
+            is Float -> PrefValue(k.name, "float", v.toString())
+            is Double -> PrefValue(k.name, "double", v.toString())
+            is String -> PrefValue(k.name, "string", v)
+            is Set<*> -> PrefValue(k.name, "set", null, v.map { it.toString() })
+            else -> null
+        }
+    }
+
+    suspend fun importAll(values: List<PrefValue>) {
+        context.dataStore.edit { p ->
+            val seed = p[Keys.SEED_VERSION]
+            p.clear()
+            if (seed != null) p[Keys.SEED_VERSION] = seed
+            values.forEach { v ->
+                when (v.type) {
+                    "bool" -> p[booleanPreferencesKey(v.key)] = v.value.toBoolean()
+                    "int" -> v.value?.toIntOrNull()?.let { p[intPreferencesKey(v.key)] = it }
+                    "long" -> v.value?.toLongOrNull()?.let { p[androidx.datastore.preferences.core.longPreferencesKey(v.key)] = it }
+                    "float" -> v.value?.toFloatOrNull()?.let { p[androidx.datastore.preferences.core.floatPreferencesKey(v.key)] = it }
+                    "double" -> v.value?.toDoubleOrNull()?.let { p[androidx.datastore.preferences.core.doublePreferencesKey(v.key)] = it }
+                    "string" -> v.value?.let { p[stringPreferencesKey(v.key)] = it }
+                    "set" -> p[stringSetPreferencesKey(v.key)] = v.values.toSet()
+                }
+            }
+        }
     }
 
     suspend fun seedVersion(): Int = context.dataStore.data.first()[Keys.SEED_VERSION] ?: 0
@@ -75,6 +112,12 @@ class UserPrefsRepository @Inject constructor(@ApplicationContext private val co
 
     suspend fun setCountdownBeeps(v: Boolean) {
         context.dataStore.edit { it[Keys.COUNTDOWN] = v }
+    }
+
+    val lastBackupAt: Flow<Long?> = context.dataStore.data.map { it[Keys.LAST_BACKUP] }
+
+    suspend fun setLastBackupAt(t: Long) {
+        context.dataStore.edit { it[Keys.LAST_BACKUP] = t }
     }
 
     suspend fun setWeeklyGoal(v: Int) {

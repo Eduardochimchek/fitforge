@@ -184,6 +184,8 @@ fun ProfileScreen(onOpenTimerSetup: () -> Unit, vm: ProfileViewModel = hiltViewM
             }
         }
 
+        BackupCard()
+
         Spacer(Modifier.height(24.dp))
         Text(
             "FitForge ${BuildConfig.VERSION_NAME}\nExercícios e imagens: free-exercise-db (domínio público).",

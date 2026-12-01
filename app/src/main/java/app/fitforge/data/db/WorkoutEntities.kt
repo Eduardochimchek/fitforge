@@ -9,6 +9,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Relation
 
 @Entity(tableName = "workouts")
+@kotlinx.serialization.Serializable
 data class WorkoutEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
@@ -35,6 +36,7 @@ data class WorkoutEntity(
     )],
     indices = [Index("workout_id")],
 )
+@kotlinx.serialization.Serializable
 data class WorkoutItemEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "workout_id") val workoutId: Long,
@@ -56,6 +58,7 @@ data class WorkoutWithItems(
 )
 
 @Entity(tableName = "sessions", indices = [Index("status"), Index("started_at")])
+@kotlinx.serialization.Serializable
 data class SessionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "workout_id") val workoutId: Long? = null,
@@ -80,6 +83,7 @@ data class SessionEntity(
     )],
     indices = [Index("session_id"), Index("exercise_id")],
 )
+@kotlinx.serialization.Serializable
 data class SetLogEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "session_id") val sessionId: Long,

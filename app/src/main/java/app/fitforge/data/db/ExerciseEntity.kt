@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 
 @Entity(tableName = "exercises")
+@kotlinx.serialization.Serializable
 data class ExerciseEntity(
     @PrimaryKey val id: String,
     val name: String,

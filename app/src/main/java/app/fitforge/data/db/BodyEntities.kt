@@ -10,6 +10,7 @@ import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "body_entries", indices = [Index(value = ["epoch_day"], unique = true)])
+@kotlinx.serialization.Serializable
 data class BodyEntryEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "epoch_day") val epochDay: Long,

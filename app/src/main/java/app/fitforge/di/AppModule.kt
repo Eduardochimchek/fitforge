@@ -40,6 +40,9 @@ object AppModule {
     fun provideSessionDao(db: AppDatabase): SessionDao = db.sessionDao()
 
     @Provides
+    fun provideBackupDao(db: AppDatabase): app.fitforge.data.db.BackupDao = db.backupDao()
+
+    @Provides
     fun provideBodyDao(db: AppDatabase): app.fitforge.data.db.BodyDao = db.bodyDao()
 
     @Provides

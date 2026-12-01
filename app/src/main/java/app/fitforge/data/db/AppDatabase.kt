@@ -24,4 +24,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun workoutDao(): WorkoutDao
     abstract fun sessionDao(): SessionDao
     abstract fun bodyDao(): BodyDao
+    abstract fun backupDao(): BackupDao
 }
