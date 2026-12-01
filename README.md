@@ -11,7 +11,7 @@ App Android pessoal de treino, focado em **constância** e em **emagrecer**, com
 | 1 | Projeto base, tema escuro/claro, navegação, banco com **920 exercícios** (240 em português), biblioteca com busca e filtros, detalhe do exercício, exercícios personalizados com foto e vídeo | ✅ |
 | 2 | Montador de treinos (arrastar, bi-set, circuito, intervalado, EMOM), 11 treinos prontos, modo treino com timer de descanso que funciona de tela bloqueada, Tabata/EMOM, registro (feito/parcial/pulado) e histórico | ✅ |
 | 3 | Calendário (feito/parcial/pulado), sequência em semanas batendo a meta, meta semanal editável, gráficos de frequência, volume e evolução por exercício, recordes pessoais com comemoração no treino, peso e medidas com gráfico | ✅ |
-| 4 | Onboarding, gerador de plano, lembretes, backup em JSON, polimento visual | ⏳ |
+| 4 | Backup/restauração em JSON, onboarding com IMC e gasto calórico, gerador de plano semanal por regras, agenda da semana, lembretes, animações de entrada | ✅ |
 
 ## Stack
 
@@ -54,6 +54,19 @@ tools/pictograms.py             gera os pictogramas (python3 tools/pictograms.py
 - **Sequência**: semanas seguidas batendo a meta semanal (padrão 3 treinos, ajustável na aba Progresso). Dias de descanso não quebram a sequência; dois treinos no mesmo dia contam um.
 - **Recordes**: maior carga, melhor força estimada (1RM por Epley), mais repetições (peso corporal) e mais tempo. Só conta como recorde quando já existe histórico do exercício.
 - Gráficos com [Vico](https://github.com/patrykandpatrick/vico) 3.
+
+### Plano e perfil
+
+- **Onboarding** (abre na primeira vez; Perfil > editar): objetivo, sexo/idade/altura/peso, experiência, local (casa, academia ou os dois), equipamento de casa, dias por semana, quais dias e tempo por treino.
+- **IMC e gasto diário** (Mifflin-St Jeor × fator pelos dias de treino), só informativos.
+- **Gerador de plano** (`domain/plan/PlanGenerator.kt`): escolhe a divisão pela meta e pelos dias, monta cada treino por padrões de movimento com listas de exercícios em ordem de preferência, filtradas por local, equipamento e nível, e ajusta séries/reps/descanso ao objetivo e ao tempo. "Os dois" = força na academia, HIIT/circuito em casa. Os treinos gerados ficam editáveis; gerar de novo só troca os gerados.
+- **Lembretes**: horário e dias (padrão: os do plano); não avisam se você já treinou no dia.
+
+### Backup
+
+Perfil > **Backup dos dados**: exporta um JSON com tudo (preferências, perfil, plano, favoritos, exercícios próprios com fotos, treinos, sessões, séries, peso e medidas). Importar substitui os dados do app pelo arquivo (pede confirmação e mostra o que tem nele).
+
+Para o celular conectado no PC: `tools/instala-celular.sh` copia o banco do app via `adb run-as` para `~/Eduardo/backups/fitforge/<data-hora>/`, confere a integridade e só então instala o APK (`--so-backup` só copia).
 
 ### Base de exercícios
 

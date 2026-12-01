@@ -80,6 +80,7 @@ import app.fitforge.ui.components.ProgressRing
 import app.fitforge.ui.components.RoundButton
 import app.fitforge.ui.components.SelectChip
 import app.fitforge.ui.components.bounceClick
+import app.fitforge.ui.components.enterAnimation
 import app.fitforge.ui.components.formatClock
 import app.fitforge.ui.components.formatKg
 import app.fitforge.ui.theme.Ember
@@ -108,8 +109,9 @@ fun ProgressScreen(onOpenSession: (Long) -> Unit, vm: ProgressViewModel = hiltVi
                 Text("Progresso", style = MaterialTheme.typography.headlineLarge)
             }
         }
-        item { StreakCard(s.streak, onGoal = vm::changeGoal) }
+        item { Box(Modifier.enterAnimation(0)) { StreakCard(s.streak, onGoal = vm::changeGoal) } }
         item {
+            Box(Modifier.enterAnimation(1)) {
             CalendarCard(
                 month = month,
                 status = s.dayStatus,
@@ -123,6 +125,7 @@ fun ProgressScreen(onOpenSession: (Long) -> Unit, vm: ProgressViewModel = hiltVi
                     }
                 },
             )
+            }
         }
         if (s.loaded && s.totalSessions == 0) {
             item {
@@ -133,7 +136,7 @@ fun ProgressScreen(onOpenSession: (Long) -> Unit, vm: ProgressViewModel = hiltVi
                 )
             }
         } else {
-            item { WeeklyCard(s) }
+            item { Box(Modifier.enterAnimation(2)) { WeeklyCard(s) } }
             if (s.exercises.isNotEmpty()) {
                 item { ExerciseProgressCard(s, vm::select) }
                 item { RecordsCard(s.exercises) }

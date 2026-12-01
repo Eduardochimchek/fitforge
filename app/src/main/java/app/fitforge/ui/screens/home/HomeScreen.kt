@@ -49,6 +49,7 @@ import app.fitforge.domain.model.SessionPlan
 import app.fitforge.domain.model.StepBuilder
 import app.fitforge.session.ActiveSessionManager
 import app.fitforge.ui.components.bounceClick
+import app.fitforge.ui.components.enterAnimation
 import app.fitforge.ui.components.formatMinutes
 import app.fitforge.ui.screens.setup.rememberSessionGate
 import app.fitforge.ui.screens.workouts.ActiveBanner
@@ -189,6 +190,7 @@ fun HomeScreen(
         val today = s.today
         Box(
             Modifier
+                .enterAnimation(0)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(28.dp))
                 .background(Brush.linearGradient(listOf(Ember, EmberDeep, Color(0xFFB8360B))))
@@ -281,6 +283,7 @@ fun HomeScreen(
             title = "Treino rápido em casa",
             subtitle = "20 minutos, sem equipamento · começa agora",
             accent = MaterialTheme.colorScheme.secondary,
+            modifier = Modifier.enterAnimation(1),
             onClick = {
                 gate { vm.startQuickHome(onSessionStarted) }
             },
@@ -291,6 +294,7 @@ fun HomeScreen(
             title = "HIIT para emagrecer",
             subtitle = "40s de esforço, 20s de pausa",
             accent = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.enterAnimation(2),
             onClick = { onOpenTemplate("hiit_emagrecer") },
         )
         Spacer(Modifier.height(12.dp))
@@ -299,15 +303,16 @@ fun HomeScreen(
             title = "Biblioteca de exercícios",
             subtitle = "Busque por músculo, equipamento ou local",
             accent = MaterialTheme.colorScheme.tertiary,
+            modifier = Modifier.enterAnimation(3),
             onClick = onOpenLibrary,
         )
     }
 }
 
 @Composable
-private fun ShortcutCard(icon: ImageVector, title: String, subtitle: String, accent: Color, onClick: () -> Unit) {
+private fun ShortcutCard(icon: ImageVector, title: String, subtitle: String, accent: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(22.dp))
             .background(MaterialTheme.colorScheme.surfaceContainer)

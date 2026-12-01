@@ -43,6 +43,8 @@ import app.fitforge.data.prefs.UserPrefsRepository
 import app.fitforge.data.repo.ExerciseRepository
 import app.fitforge.domain.model.Equipment
 import app.fitforge.ui.components.SelectChip
+import app.fitforge.ui.components.enterAnimation
+import androidx.compose.foundation.layout.Box
 import app.fitforge.ui.screens.library.toggle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -112,9 +114,9 @@ fun ProfileScreen(
             .padding(20.dp),
     ) {
         Text("Perfil", style = MaterialTheme.typography.headlineLarge)
-        ProfileHeader(onEdit = onEditProfile)
-        PlanCard(onRegenerate = onEditProfile, onOpenWorkout = onOpenWorkout)
-        ReminderCard()
+        Box(Modifier.enterAnimation(0)) { ProfileHeader(onEdit = onEditProfile) }
+        Box(Modifier.enterAnimation(1)) { PlanCard(onRegenerate = onEditProfile, onOpenWorkout = onOpenWorkout) }
+        Box(Modifier.enterAnimation(2)) { ReminderCard() }
 
         Card("Tema") {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
