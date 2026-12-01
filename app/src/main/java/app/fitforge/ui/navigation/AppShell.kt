@@ -120,6 +120,7 @@ fun AppShell(openSessionEvents: Flow<Unit>, timerSetupDone: Boolean, onTimerSetu
                     onOpenWorkouts = { nav.navigateTopLevel(TopLevel.WORKOUTS) },
                     onOpenTemplate = { nav.navigate(TemplateRoute(it)) },
                     onSessionStarted = openSession,
+                    onOpenProgress = { nav.navigateTopLevel(TopLevel.PROGRESS) },
                 )
             }
             topLevel<WorkoutsRoute> {

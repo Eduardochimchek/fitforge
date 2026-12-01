@@ -61,6 +61,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import app.fitforge.domain.stats.SessionData
+import app.fitforge.domain.stats.Stats
+import app.fitforge.ui.screens.progress.Flame
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -74,6 +77,8 @@ data class HomeState(
     val today: TodayWorkout? = null,
     val hasWorkouts: Boolean = false,
     val weekCount: Int = 0,
+    val weekGoal: Int = 3,
+    val streakWeeks: Int = 0,
     val activeName: String? = null,
     val loaded: Boolean = false,
 )
@@ -84,6 +89,7 @@ class HomeViewModel @Inject constructor(
     private val sessions: SessionRepository,
     private val templates: TemplateRepository,
     private val active: ActiveSessionManager,
+    private val prefs: app.fitforge.data.prefs.UserPrefsRepository,
 ) : ViewModel() {
     private val weekStart = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
         .atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
@@ -91,9 +97,11 @@ class HomeViewModel @Inject constructor(
     val state: StateFlow<HomeState> = combine(
         workouts.all,
         sessions.observeLastWorkoutId(),
-        sessions.observeDoneSince(weekStart),
+        combine(sessions.history, prefs.settings) { h, st ->
+            Stats.streak(h.map { SessionData(it.id, it.status, it.startedAt) }, st.weeklyGoal)
+        },
         active.state.map { it?.plan?.name },
-    ) { list, lastId, week, activeName ->
+    ) { list, lastId, streak, activeName ->
         val next = if (list.isEmpty()) null else {
             val idx = list.indexOfFirst { it.workout.id == lastId }
             list[(idx + 1).mod(list.size)]
@@ -108,7 +116,9 @@ class HomeViewModel @Inject constructor(
                 TodayWorkout(w.workout.id, w.workout.name, items.size, StepBuilder.estimateMinutes(plan))
             },
             hasWorkouts = list.isNotEmpty(),
-            weekCount = week,
+            weekCount = streak.thisWeek,
+            weekGoal = streak.goal,
+            streakWeeks = streak.weeks,
             activeName = activeName,
             loaded = true,
         )
@@ -133,6 +143,7 @@ fun HomeScreen(
     onOpenWorkouts: () -> Unit,
     onOpenTemplate: (String) -> Unit,
     onSessionStarted: () -> Unit,
+    onOpenProgress: () -> Unit = {},
     vm: HomeViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
@@ -172,15 +183,20 @@ fun HomeScreen(
                     Spacer(Modifier.width(6.dp))
                     Text("Treino de hoje", style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.85f))
                     Spacer(Modifier.weight(1f))
-                    Text(
-                        "${s.weekCount} na semana",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = Color.White,
-                        modifier = Modifier
+                    Row(
+                        Modifier
                             .clip(RoundedCornerShape(50))
                             .background(Color.White.copy(alpha = 0.18f))
+                            .bounceClick(onClick = onOpenProgress)
                             .padding(horizontal = 10.dp, vertical = 4.dp),
-                    )
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (s.streakWeeks > 0) {
+                            Flame(active = true, modifier = Modifier.size(16.dp))
+                            Text(" ${s.streakWeeks} sem · ", style = MaterialTheme.typography.labelLarge, color = Color.White)
+                        }
+                        Text("${s.weekCount}/${s.weekGoal} na semana", style = MaterialTheme.typography.labelLarge, color = Color.White)
+                    }
                 }
                 Spacer(Modifier.height(10.dp))
                 if (today != null) {
@@ -205,7 +221,7 @@ fun HomeScreen(
                         Text(" Começar", style = MaterialTheme.typography.titleSmall, color = EmberDeep)
                     }
                 } else {
-                    Text("Escolha seu primeiro treino", style = MaterialTheme.typography.headlineSmall, color = Color.White)
+                    Text(if (s.streakWeeks > 0 || s.weekCount > 0) "Escolha o treino de hoje" else "Escolha seu primeiro treino", style = MaterialTheme.typography.headlineSmall, color = Color.White)
                     Text(
                         "Monte um do zero ou salve um dos prontos para ele aparecer aqui todo dia.",
                         style = MaterialTheme.typography.bodyMedium,

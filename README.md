@@ -10,7 +10,7 @@ App Android pessoal de treino, focado em **constância** e em **emagrecer**, com
 |---|---|---|
 | 1 | Projeto base, tema escuro/claro, navegação, banco com **920 exercícios** (240 em português), biblioteca com busca e filtros, detalhe do exercício, exercícios personalizados com foto e vídeo | ✅ |
 | 2 | Montador de treinos (arrastar, bi-set, circuito, intervalado, EMOM), 11 treinos prontos, modo treino com timer de descanso que funciona de tela bloqueada, Tabata/EMOM, registro (feito/parcial/pulado) e histórico | ✅ |
-| 3 | Calendário, sequência (streak), meta semanal, gráficos, recordes, peso e medidas | ⏳ |
+| 3 | Calendário (feito/parcial/pulado), sequência em semanas batendo a meta, meta semanal editável, gráficos de frequência, volume e evolução por exercício, recordes pessoais com comemoração no treino, peso e medidas com gráfico | ✅ |
 | 4 | Onboarding, gerador de plano, lembretes, backup em JSON, polimento visual | ⏳ |
 
 ## Stack
@@ -48,6 +48,12 @@ tools/pictograms.py             gera os pictogramas (python3 tools/pictograms.py
 - Os timers guardam o horário de término (não um contador), e um *foreground service* com notificação mantém o descanso e o intervalado rodando de tela bloqueada, com bipe 3-2-1, vibração e aviso no fim. A notificação tem +15s e Pular.
 - Reps e carga vêm preenchidos com a última vez que você fez o exercício, e o valor anterior aparece ao lado.
 - Ao salvar um treino ou adicionar exercícios, as imagens deles são baixadas para dentro do app (funciona offline na academia).
+
+### Progresso
+
+- **Sequência**: semanas seguidas batendo a meta semanal (padrão 3 treinos, ajustável na aba Progresso). Dias de descanso não quebram a sequência; dois treinos no mesmo dia contam um.
+- **Recordes**: maior carga, melhor força estimada (1RM por Epley), mais repetições (peso corporal) e mais tempo. Só conta como recorde quando já existe histórico do exercício.
+- Gráficos com [Vico](https://github.com/patrykandpatrick/vico) 3.
 
 ### Base de exercícios
 
