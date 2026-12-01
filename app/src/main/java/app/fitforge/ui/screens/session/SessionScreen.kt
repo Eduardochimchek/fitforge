@@ -110,6 +110,15 @@ import app.fitforge.ui.components.formatSetShort
 import app.fitforge.ui.theme.NumberStyle
 import app.fitforge.ui.theme.Sky
 import kotlinx.coroutines.delay
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import app.fitforge.session.SessionEvent
+import app.fitforge.ui.components.Confetti
+import app.fitforge.ui.theme.Ember
+import app.fitforge.ui.theme.Lime
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -146,6 +155,23 @@ fun SessionScreen(
         }
     }
 
+    var record by remember { mutableStateOf<SessionEvent.Record?>(null) }
+    val hapticRecord = LocalHapticFeedback.current
+    LaunchedEffect(Unit) {
+        vm.events.collect { e ->
+            if (e is SessionEvent.Record) {
+                record = e
+                hapticRecord.performHapticFeedback(HapticFeedbackType.LongPress)
+            }
+        }
+    }
+    LaunchedEffect(record) {
+        if (record != null) {
+            delay(4000)
+            record = null
+        }
+    }
+
     val s = session
     if (s == null) {
         LaunchedEffect(restored) { if (restored) onClose() }
@@ -172,6 +198,24 @@ fun SessionScreen(
             exit = slideOutVertically { it } + fadeOut(),
         ) {
             if (t != null) RestOverlay(s, t.remainingMs(now), t.totalSec, vm)
+        }
+
+        AnimatedVisibility(
+            visible = record != null,
+            enter = slideInVertically { -it } + fadeIn(),
+            exit = slideOutVertically { -it } + fadeOut(),
+            modifier = Modifier.align(Alignment.TopCenter),
+        ) {
+            record?.let { RecordBanner(it) }
+        }
+        record?.let {
+            Confetti(
+                colors = listOf(Ember, Lime, Sky, Color(0xFFFFD166)),
+                modifier = Modifier.fillMaxSize(),
+                count = 70,
+                durationSec = 3f,
+                key = it,
+            )
         }
     }
 
@@ -732,5 +776,34 @@ private fun ToggleRow(title: String, subtitle: String, checked: Boolean, onChang
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+@Composable
+private fun RecordBanner(r: SessionEvent.Record) {
+    val trophy = remember(r) { Animatable(0.4f) }
+    LaunchedEffect(r) { trophy.animateTo(1f, spring(dampingRatio = Spring.DampingRatioHighBouncy, stiffness = Spring.StiffnessLow)) }
+    Row(
+        Modifier
+            .statusBarsPadding()
+            .padding(16.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(Brush.horizontalGradient(listOf(Color(0xFFFFB020), Ember)))
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            Icons.Rounded.EmojiEvents,
+            null,
+            tint = Color.White,
+            modifier = Modifier.size(44.dp).graphicsLayer { scaleX = trophy.value; scaleY = trophy.value; rotationZ = (1f - trophy.value) * 60f },
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text("NOVO RECORDE!", style = MaterialTheme.typography.labelLarge, color = Color.White, fontWeight = FontWeight.ExtraBold)
+            Text(r.exercise, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("${r.record.kind.label}: ${r.record.value}", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.9f))
+        }
     }
 }

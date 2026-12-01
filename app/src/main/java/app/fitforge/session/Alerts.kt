@@ -62,6 +62,12 @@ class Alerts @Inject constructor(
         if (s.vibration) vibrate(longArrayOf(0, 200, 100, 200, 100, 600))
     }
 
+    fun record() {
+        val s = settings.value
+        if (s.sound) beep(ToneGenerator.TONE_PROP_PROMPT, 400)
+        if (s.vibration) vibrate(longArrayOf(0, 80, 60, 80, 60, 200))
+    }
+
     fun test() = restEnded()
 
     private fun beep(type: Int, ms: Int) {

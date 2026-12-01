@@ -71,6 +71,12 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.width
+import app.fitforge.domain.stats.NewRecord
+import app.fitforge.domain.stats.Stats
+import app.fitforge.session.toSetData
 import javax.inject.Inject
 
 @HiltViewModel
@@ -81,6 +87,29 @@ class SummaryViewModel @Inject constructor(
     private val id = savedState.toRoute<SummaryRoute>().sessionId
     val session: StateFlow<SessionEntity?> = repo.observe(id).stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val sets: StateFlow<List<SetLogEntity>> = repo.observeSets(id).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val records = kotlinx.coroutines.flow.MutableStateFlow<List<Pair<String, NewRecord>>>(emptyList())
+
+    init {
+        viewModelScope.launch {
+            val session = repo.get(id) ?: return@launch
+            val mine = repo.observeSets(id).first()
+            val ids = mine.map { it.exerciseId }.distinct()
+            val past = repo.setsForExercises(ids, id).filter { it.completedAt < session.startedAt }
+                .map { it.toSetData() }.groupBy { it.exerciseId }
+            records.value = mine.groupBy { it.exerciseId }.mapNotNull { (ex, list) ->
+                val prev = past[ex].orEmpty()
+                if (prev.isEmpty()) return@mapNotNull null
+                var running = prev
+                var best: NewRecord? = null
+                list.sortedBy { it.completedAt }.forEach { st ->
+                    Stats.beats(Stats.record(running), st.reps, st.weightKg, st.durationSec)?.let { best = it }
+                    running = running + st.toSetData()
+                }
+                best?.let { list.first().exerciseName to it }
+            }
+        }
+    }
 
     fun save(status: String, notes: String, onDone: () -> Unit) = viewModelScope.launch {
         session.value?.let { repo.update(it.copy(status = status, notes = notes.trim().ifBlank { null })) }
@@ -93,6 +122,7 @@ class SummaryViewModel @Inject constructor(
 fun SummaryScreen(onDone: () -> Unit, vm: SummaryViewModel = hiltViewModel()) {
     val s by vm.session.collectAsStateWithLifecycle()
     val sets by vm.sets.collectAsStateWithLifecycle()
+    val records by vm.records.collectAsStateWithLifecycle()
     val session = s ?: return Box(Modifier.fillMaxSize())
     var status by remember(session.id) { mutableStateOf(session.status) }
     var notes by remember(session.id) { mutableStateOf(session.notes.orEmpty()) }
@@ -148,6 +178,28 @@ fun SummaryScreen(onDone: () -> Unit, vm: SummaryViewModel = hiltViewModel()) {
                 StatPill("Exercícios", "$exercises", Modifier.weight(1f))
                 if (volume > 0) StatPill("Volume", "${formatKg(volume)} kg", Modifier.weight(1f))
                 else StatPill("Repetições", "$reps", Modifier.weight(1f))
+            }
+            if (records.isNotEmpty()) {
+                Spacer(Modifier.height(20.dp))
+                Text("Recordes nesta sessão", style = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth())
+                records.forEach { (name, r) ->
+                    Row(
+                        Modifier
+                            .padding(top = 8.dp)
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(Color(0xFFFFB020).copy(alpha = 0.16f))
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Rounded.EmojiEvents, null, tint = Color(0xFFFFB020))
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(name, style = MaterialTheme.typography.titleSmall)
+                            Text("${r.kind.label}: ${r.value}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
             }
             Spacer(Modifier.height(24.dp))
             Text("Como foi?", style = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth())

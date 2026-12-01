@@ -51,7 +51,7 @@ class WorkoutService : LifecycleService() {
             started = true
             lifecycleScope.launch {
                 manager.events.collect { e ->
-                    if (e !is SessionEvent.CountdownTick && !isAppVisible()) postAlert(listOf(e))
+                    if (e !is SessionEvent.CountdownTick && e !is SessionEvent.Record && !isAppVisible()) postAlert(listOf(e))
                 }
             }
             lifecycleScope.launch {

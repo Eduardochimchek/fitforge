@@ -26,6 +26,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
+import app.fitforge.domain.stats.NewRecord
+import app.fitforge.domain.stats.SetData
+import app.fitforge.domain.stats.Stats
 import kotlinx.serialization.json.Json
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -64,6 +67,7 @@ data class ActiveSession(
     val startedAt: Long,
     val previous: Map<String, List<SetLogEntity>>,
     val exercises: Map<String, Exercise>,
+    val history: Map<String, List<SetData>> = emptyMap(),
 ) {
     val current: Step? get() = steps.getOrNull(cursor)
     val allDone: Boolean get() = steps.isNotEmpty() && steps.filter { it.kind == StepKind.SET || it.kind == StepKind.WORK }.all { it.index in done }
@@ -103,6 +107,7 @@ sealed interface SessionEvent {
     data object WorkEnded : SessionEvent
     data class PhaseStarted(val kind: StepKind) : SessionEvent
     data object Finished : SessionEvent
+    data class Record(val exercise: String, val record: NewRecord) : SessionEvent
 }
 
 @Singleton
@@ -179,6 +184,7 @@ class ActiveSessionManager @Inject constructor(
         val previous = ids.associateWith { ex ->
             dao.lastSessionWith(ex, id)?.let { dao.setsOfExercise(it, ex) }.orEmpty()
         }
+        val history = dao.setsForExercises(ids, id).map { it.toSetData() }.groupBy { it.exerciseId }
         return ActiveSession(
             sessionId = id,
             plan = plan,
@@ -189,6 +195,7 @@ class ActiveSessionManager @Inject constructor(
             startedAt = p.startedAt,
             previous = previous,
             exercises = exercises,
+            history = history,
         )
     }
 
@@ -230,6 +237,16 @@ class ActiveSessionManager @Inject constructor(
                 durationSec = result.durationSec,
             ),
         )
+        val past = s.history[item.exerciseId].orEmpty()
+        if (past.isNotEmpty() && step.kind == StepKind.SET) {
+            val thisSession = s.steps
+                .filter { it.index in s.done && it.index != index && s.plan.items[it.itemIndex].exerciseId == item.exerciseId }
+                .mapNotNull { st -> s.done[st.index]?.let { SetData(s.sessionId, item.exerciseId, it.reps, it.weightKg, it.durationSec, 0) } }
+            Stats.beats(Stats.record(past + thisSession), result.reps, result.weightKg, result.durationSec)?.let {
+                alerts.record()
+                _events.tryEmit(SessionEvent.Record(item.name, it))
+            }
+        }
         val done = s.done + (index to result)
         val after = s.copy(done = done)
         val next = after.nextSetStep(index) ?: after.steps.firstOrNull { it.kind == StepKind.SET && it.index !in done }
@@ -385,3 +402,5 @@ class ActiveSessionManager @Inject constructor(
         context.stopService(Intent(context, WorkoutService::class.java))
     }
 }
+
+fun SetLogEntity.toSetData() = SetData(sessionId, exerciseId, reps, weightKg, durationSec, completedAt)

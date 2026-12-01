@@ -23,6 +23,7 @@ class SessionViewModel @Inject constructor(
     private val prefs: UserPrefsRepository,
 ) : ViewModel() {
     val session: StateFlow<ActiveSession?> = manager.state
+    val events = manager.events
     val restored: StateFlow<Boolean> = manager.restored
     val settings: StateFlow<AppSettings> = prefs.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
 
