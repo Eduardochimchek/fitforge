@@ -44,7 +44,7 @@ data class GeneratedWorkout(
 data class GeneratedPlan(val workouts: List<GeneratedWorkout>, val weekdays: List<Int>)
 
 object PlanGenerator {
-    private val CANDIDATES: Map<Slot, List<String>> = mapOf(
+    val CANDIDATES: Map<Slot, List<String>> = mapOf(
         Slot.SQUAT to listOf("Barbell_Squat", "Leg_Press", "Goblet_Squat", "Dumbbell_Squat", "x_agachamento_bulgaro", "Bodyweight_Squat", "x_agachamento_sumo", "Hack_Squat"),
         Slot.HINGE to listOf("Romanian_Deadlift", "Stiff-Legged_Dumbbell_Deadlift", "Barbell_Hip_Thrust", "Barbell_Deadlift", "Single_Leg_Glute_Bridge", "Butt_Lift_Bridge", "x_elevacao_pelvica_marchando"),
         Slot.GLUTE to listOf("Barbell_Hip_Thrust", "Single_Leg_Glute_Bridge", "Glute_Kickback", "Butt_Lift_Bridge", "x_elevacao_pelvica_marchando", "x_hidrante"),

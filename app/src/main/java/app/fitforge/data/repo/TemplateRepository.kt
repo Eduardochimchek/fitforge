@@ -82,6 +82,7 @@ class TemplateRepository @Inject constructor(
                     groupKey = e.grupo,
                 )
             },
+            place = template.local,
         )
     }
 }

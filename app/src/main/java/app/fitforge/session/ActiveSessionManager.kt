@@ -257,6 +257,24 @@ class ActiveSessionManager @Inject constructor(
         return after.copy(cursor = next?.index ?: index, timer = timer)
     }
 
+    fun replaceExercises(changes: Map<Int, String>) = launch { s ->
+        if (changes.isEmpty()) return@launch null
+        val newEx = exerciseRepo.getMany(changes.values.distinct()).associateBy { it.id }
+        val items = s.plan.items.mapIndexed { i, it ->
+            val e = changes[i]?.let { id -> newEx[id] } ?: return@mapIndexed it
+            it.copy(
+                exerciseId = e.id,
+                name = e.name,
+                reps = if (e.timeBased) null else (it.reps ?: 12),
+                durationSec = if (e.timeBased) (it.durationSec ?: 30) else null,
+                weightKg = if (app.fitforge.domain.plan.Alternatives.needsEquipment(e)) it.weightKg else null,
+            )
+        }
+        val plan = s.plan.copy(items = items)
+        withContext(NonCancellable) { dao.updatePlan(s.sessionId, json.encodeToString(plan)) }
+        load(s.sessionId, plan, PersistedState(cursor = s.cursor, done = s.done, timer = s.timer, startedAt = s.startedAt))
+    }
+
     fun undoSet(index: Int) = launch { s ->
         dao.deleteStep(s.sessionId, index)
         s.copy(done = s.done - index, cursor = index, timer = null)

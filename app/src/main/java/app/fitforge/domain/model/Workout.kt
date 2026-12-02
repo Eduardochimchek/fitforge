@@ -30,6 +30,7 @@ data class SessionPlan(
     val workSec: Int,
     val restSec: Int,
     val items: List<PlanItem>,
+    val place: String? = null,
 ) {
     val workoutMode: WorkoutMode get() = fromCode(mode, WorkoutMode.NORMAL)
 }

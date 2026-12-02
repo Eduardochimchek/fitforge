@@ -55,6 +55,10 @@ import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Undo
 import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -137,6 +141,15 @@ fun SessionScreen(
     var showExit by rememberSaveable { mutableStateOf(false) }
     var showList by rememberSaveable { mutableStateOf(false) }
     var showSound by rememberSaveable { mutableStateOf(false) }
+    var swapItem by rememberSaveable { mutableStateOf<Int?>(null) }
+    var bannerClosed by rememberSaveable { mutableStateOf(false) }
+    val message by vm.message.collectAsStateWithLifecycle()
+    LaunchedEffect(message) {
+        if (message != null) {
+            delay(5000)
+            vm.clearMessage()
+        }
+    }
 
     val view = LocalView.current
     DisposableEffect(Unit) {
@@ -183,11 +196,21 @@ fun SessionScreen(
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-            TopBar(s, now, onClose = { showExit = true }, onList = { showList = true }, onSound = { showSound = true }, soundOn = settings.sound)
+            TopBar(
+                s, now,
+                onClose = { showExit = true },
+                onList = { showList = true },
+                onSound = { showSound = true },
+                soundOn = settings.sound,
+                onNoEquipment = { vm.noEquipment(s) },
+            )
+            if (!bannerClosed && s.done.isEmpty() && s.plan.place == "casa" && vm.hasEquipmentPending(s)) {
+                NoEquipmentBanner(onSwap = { vm.noEquipment(s); bannerClosed = true }, onClose = { bannerClosed = true })
+            }
             if (s.timedMode) {
-                IntervalBody(s, now, vm)
+                IntervalBody(s, now, vm, onSwap = { swapItem = it })
             } else {
-                SetBody(s, now, drafts, vm, onFinish = { vm.finish(onFinished) })
+                SetBody(s, now, drafts, vm, onFinish = { vm.finish(onFinished) }, onSwap = { swapItem = it })
             }
         }
 
@@ -200,6 +223,25 @@ fun SessionScreen(
             if (t != null) RestOverlay(s, t.remainingMs(now), t.totalSec, vm)
         }
 
+        AnimatedVisibility(
+            visible = message != null,
+            enter = slideInVertically { it } + fadeIn(),
+            exit = slideOutVertically { it } + fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
+            Text(
+                message.orEmpty(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.inverseOnSurface,
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    .padding(16.dp)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.inverseSurface)
+                    .padding(16.dp),
+            )
+        }
         AnimatedVisibility(
             visible = record != null,
             enter = slideInVertically { -it } + fadeIn(),
@@ -229,12 +271,24 @@ fun SessionScreen(
             onLeave = { showExit = false; onClose() },
         )
     }
+    swapItem?.let { idx ->
+        SwapSheet(s, idx, vm, onDismiss = { swapItem = null })
+    }
     if (showList) StepsSheet(s, onDismiss = { showList = false }, onGo = { vm.goTo(it); showList = false }, onUndo = vm::undo)
     if (showSound) SoundSheet(settings.sound, settings.vibration, settings.countdownBeeps, vm, onDismiss = { showSound = false })
 }
 
 @Composable
-private fun TopBar(s: ActiveSession, now: Long, onClose: () -> Unit, onList: () -> Unit, onSound: () -> Unit, soundOn: Boolean) {
+private fun TopBar(
+    s: ActiveSession,
+    now: Long,
+    onClose: () -> Unit,
+    onList: () -> Unit,
+    onSound: () -> Unit,
+    soundOn: Boolean,
+    onNoEquipment: () -> Unit,
+) {
+    var menu by remember { mutableStateOf(false) }
     val doneCount = s.done.size
     val total = s.countableSteps.coerceAtLeast(1)
     val progress by animateFloatAsState(doneCount / total.toFloat(), tween(500), label = "p")
@@ -255,6 +309,16 @@ private fun TopBar(s: ActiveSession, now: Long, onClose: () -> Unit, onList: () 
             }
             IconButton(onClick = onSound) { Icon(if (soundOn) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff, "Som") }
             IconButton(onClick = onList) { Icon(Icons.AutoMirrored.Rounded.FormatListBulleted, "Lista de séries") }
+            Box {
+                IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, "Mais opções") }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Sem equipamento hoje") },
+                        leadingIcon = { Icon(Icons.Rounded.SwapHoriz, null) },
+                        onClick = { menu = false; onNoEquipment() },
+                    )
+                }
+            }
         }
         LinearProgressIndicator(
             progress = { progress },
@@ -273,6 +337,7 @@ private fun SetBody(
     drafts: Map<Int, app.fitforge.session.SetResult>,
     vm: SessionViewModel,
     onFinish: () -> Unit,
+    onSwap: (Int) -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
     if (s.allDone) {
@@ -348,7 +413,10 @@ private fun SetBody(
                     Tag("Feita", icon = Icons.Rounded.Check, color = MaterialTheme.colorScheme.secondary, filled = true)
                 }
             }
-            Text(item.name, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(item.name, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                IconButton(onClick = { onSwap(st.itemIndex) }) { Icon(Icons.Rounded.SwapHoriz, "Trocar exercício", tint = MaterialTheme.colorScheme.primary) }
+            }
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Tag("Meta: " + formatSetShort(item.reps, item.weightKg, item.durationSec))
@@ -552,7 +620,7 @@ private fun PillButton(text: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun IntervalBody(s: ActiveSession, now: Long, vm: SessionViewModel) {
+private fun IntervalBody(s: ActiveSession, now: Long, vm: SessionViewModel, onSwap: (Int) -> Unit) {
     val step = s.current
     val t = s.timer
     if (step == null || t == null) {
@@ -610,6 +678,9 @@ private fun IntervalBody(s: ActiveSession, now: Long, vm: SessionViewModel) {
             Column(Modifier.weight(1f)) {
                 Text(if (work) "Agora" else "Próximo", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(item?.name ?: "Esforço", style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            if (item != null && ex != null) {
+                IconButton(onClick = { onSwap(step.itemIndex) }) { Icon(Icons.Rounded.SwapHoriz, "Trocar exercício", tint = MaterialTheme.colorScheme.primary) }
             }
         }
         Spacer(Modifier.weight(1f))
@@ -804,6 +875,108 @@ private fun RecordBanner(r: SessionEvent.Record) {
             Text("NOVO RECORDE!", style = MaterialTheme.typography.labelLarge, color = Color.White, fontWeight = FontWeight.ExtraBold)
             Text(r.exercise, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text("${r.record.kind.label}: ${r.record.value}", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.9f))
+        }
+    }
+}
+
+@Composable
+private fun NoEquipmentBanner(onSwap: () -> Unit, onClose: () -> Unit) {
+    Row(
+        Modifier
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(MaterialTheme.colorScheme.secondaryContainer)
+            .padding(start = 14.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Sem equipamento hoje?", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+            Text(
+                "Troco os exercícios com halter, elástico ou barra por versões com o peso do corpo, só nesta sessão.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+        }
+        TextButton(onClick = onSwap) { Text("Trocar") }
+        IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, "Fechar", tint = MaterialTheme.colorScheme.onSecondaryContainer) }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SwapSheet(s: ActiveSession, itemIndex: Int, vm: SessionViewModel, onDismiss: () -> Unit) {
+    val item = s.plan.items.getOrNull(itemIndex) ?: return
+    val settings by vm.settings.collectAsStateWithLifecycle()
+    val all by vm.allExercises.collectAsStateWithLifecycle()
+    var filter by rememberSaveable { mutableStateOf(0) }
+    val options = remember(item.exerciseId, all) { vm.alternatives(s, itemIndex) }
+    val home = settings.homeEquipment + app.fitforge.domain.plan.Alternatives.NO_EQUIPMENT
+    val shown = when (filter) {
+        1 -> options.filter { !app.fitforge.domain.plan.Alternatives.needsEquipment(it) }
+        2 -> options.filter { it.equipment.code in home }
+        else -> options
+    }.take(40)
+    val doneHere = s.steps.count { it.itemIndex == itemIndex && it.index in s.done }
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.padding(horizontal = 20.dp)) {
+            Text("Trocar ${item.name}", style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                if (doneHere > 0) "As $doneHere séries já feitas continuam registradas como ${item.name}. Vale só para esta sessão."
+                else "Vale só para esta sessão; o treino salvo não muda.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 12.dp)) {
+                app.fitforge.ui.components.SelectChip("Todos", filter == 0, { filter = 0 })
+                app.fitforge.ui.components.SelectChip("Sem equipamento", filter == 1, { filter = 1 })
+                app.fitforge.ui.components.SelectChip("Tenho em casa", filter == 2, { filter = 2 })
+            }
+        }
+        LazyColumn(Modifier.heightIn(max = 520.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
+            if (shown.isEmpty()) {
+                item {
+                    Text(
+                        "Nenhuma alternativa com esse filtro.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(20.dp),
+                    )
+                }
+            }
+            items(shown, key = { it.id }) { e ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .bounceClick(pressedScale = 0.98f) {
+                            vm.swap(s, itemIndex, e.id)
+                            onDismiss()
+                        }
+                        .padding(horizontal = 20.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ExerciseImage(
+                        images = e.images,
+                        category = e.category,
+                        pictogram = e.pictogram,
+                        animate = false,
+                        iconSize = 18.dp,
+                        modifier = Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)),
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(e.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            e.equipment.label + " · " + e.level.label,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (!app.fitforge.domain.plan.Alternatives.needsEquipment(e)) {
+                        Tag("sem equip.", color = MaterialTheme.colorScheme.secondary, filled = true)
+                    }
+                }
+            }
         }
     }
 }

@@ -68,6 +68,9 @@ interface SessionDao {
     @Query("SELECT * FROM sessions WHERE status = 'em_andamento' ORDER BY started_at DESC LIMIT 1")
     suspend fun inProgress(): SessionEntity?
 
+    @Query("UPDATE sessions SET plan_json = :plan WHERE id = :id")
+    suspend fun updatePlan(id: Long, plan: String)
+
     @Query("UPDATE sessions SET state_json = :state WHERE id = :id")
     suspend fun updateState(id: Long, state: String)
 

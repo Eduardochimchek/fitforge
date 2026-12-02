@@ -98,6 +98,7 @@ class WorkoutRepository @Inject constructor(
             items = items.filter { it.exerciseId in names }.map {
                 PlanItem(it.exerciseId, names.getValue(it.exerciseId), it.sets, it.reps, it.durationSec, it.weightKg, it.restSec, it.groupKey)
             },
+            place = w.workout.place,
         )
     }
 }
